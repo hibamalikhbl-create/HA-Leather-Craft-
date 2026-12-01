@@ -1,0 +1,122 @@
+{
+  "orders": {
+    "HAL-2026-1042": {
+      "orderNumber": "HAL-2026-1042",
+      "trackingCode": "DHL-PK-88419204",
+      "courier": "DHL Express Worldwide",
+      "status": "quality_check",
+      "createdAt": "2026-11-26T23:53:10.620Z",
+      "estimatedDelivery": "5–9 business days",
+      "currency": "USD",
+      "items": [
+        {
+          "cartKey": "sample-8581",
+          "productId": "8581",
+          "name": "Croco Tote Bag — Classic Black",
+          "category": "Hand Bags",
+          "image": "/assets/ha/8581.webp",
+          "option": "Classic Black",
+          "finish": "Obsidian Black",
+          "stitchTone": "Tonal Match",
+          "monogram": "H.A",
+          "quantity": 1,
+          "unitPkr": 12000,
+          "unitUsd": 43,
+          "bundleGroupId": "look-classic-noir",
+          "bundleGroupTitle": "The Classic Noir Look",
+          "discountPercent": 10
+        },
+        {
+          "cartKey": "sample-blk-red-gift",
+          "productId": "blk-red-gift",
+          "name": "Signature Black Leather Bifold Wallet — Crimson Stripe",
+          "category": "Men Wallets",
+          "image": "/assets/ha/wallet-black-red-giftbox.webp",
+          "option": "Slim Bifold",
+          "finish": "Obsidian Black",
+          "stitchTone": "Crimson Contrast",
+          "monogram": "H.A",
+          "quantity": 1,
+          "unitPkr": 2000,
+          "unitUsd": 7,
+          "bundleGroupId": "look-classic-noir",
+          "bundleGroupTitle": "The Classic Noir Look",
+          "discountPercent": 10
+        }
+      ],
+      "subtotalPkr": 14000,
+      "discountPkr": 1400,
+      "shippingPkr": 0,
+      "totalPkr": 12600,
+      "subtotalUsd": 50,
+      "discountUsd": 5,
+      "shippingUsd": 0,
+      "totalUsd": 45,
+      "shipping": {
+        "fullName": "Zainab Mansoor",
+        "email": "zainab@example.com",
+        "phone": "+92 304 202 4555",
+        "address": "42 Clifton Block 5",
+        "city": "Karachi",
+        "country": "Pakistan",
+        "postalCode": "75600"
+      },
+      "payment": {
+        "method": "card",
+        "brand": "Visa",
+        "last4": "4242",
+        "reference": "AUTH-HA-918204",
+        "status": "authorized"
+      },
+      "events": [
+        {
+          "stage": 1,
+          "title": "Order Confirmed & Full-Grain Hide Selected",
+          "location": "Maison HA · Karachi Atelier",
+          "detail": "Order verified and matched to inspected full-grain hide lot.",
+          "timestamp": "Nov 26, 11:53 PM",
+          "completed": true,
+          "current": false
+        },
+        {
+          "stage": 2,
+          "title": "Hand-Cut & Saddle-Stitched",
+          "location": "Master Bench · Karachi, Pakistan",
+          "detail": "Panels cut, skived, and saddle-stitched with waxed linen thread.",
+          "timestamp": "Nov 27, 01:53 PM",
+          "completed": true,
+          "current": false
+        },
+        {
+          "stage": 3,
+          "title": "Edge Burnishing & Monogram Inspection",
+          "location": "Finishing Studio · Karachi",
+          "detail": "Hand-burnished edges, custom engraving check, and gift packaging.",
+          "timestamp": "Nov 28, 11:53 AM",
+          "completed": true,
+          "current": true
+        },
+        {
+          "stage": 4,
+          "title": "Dispatched to Karachi, Pakistan",
+          "location": "Free Domestic Courier",
+          "detail": "Hand-wrapped parcel dispatched with tracked courier waybill.",
+          "timestamp": "Pending",
+          "completed": false,
+          "current": false
+        },
+        {
+          "stage": 5,
+          "title": "Delivered",
+          "location": "Karachi, Pakistan",
+          "detail": "Signed delivery at destination address.",
+          "timestamp": "Estimated",
+          "completed": false,
+          "current": false
+        }
+      ]
+    }
+  },
+  "customLooks": [],
+  "inquiries": []
+}
