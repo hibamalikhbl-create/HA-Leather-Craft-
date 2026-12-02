@@ -91,12 +91,12 @@ export const ATELIER_TOOL_DECLARATIONS: FunctionDeclaration[] = [
         query: {
           type: Type.STRING,
           description:
-            'Search keywords like jacket, racer, shearling, suede, briefcase, handbag, tote, croco, clutch, wallet, card, cognac, black, cerulean, sand, belt.',
+            'Search keywords like jacket, racer, shearling, suede, briefcase, pilot, backpack, rucksack, sling, handbag, tote, croco, clutch, wallet, card, coin pouch, apron, cognac, black, cerulean, sand, belt.',
         },
         category: {
           type: Type.STRING,
           description:
-            'Optional exact category: Hand Bags, Briefcases, Jackets & Coats, Clutches, Men Wallets, Card Cases, Accessories, Pouches, Finery Bags, Eid Special.',
+            'Optional exact category: Hand Bags, Backpacks, Briefcases, Jackets & Coats, Clutches, Men Wallets, Card Cases, Accessories, Pouches, Aprons, Finery Bags, Eid Special.',
         },
         maxPkr: {
           type: Type.NUMBER,
@@ -330,6 +330,12 @@ function executeAtelierTool(
     if (!prod) {
       return {
         result: { error: `Product ${productId} not found in available catalog.` },
+        clientActions,
+      };
+    }
+    if (prod.soldOut) {
+      return {
+        result: { error: `${prod.name} is currently sold out and unavailable to order.` },
         clientActions,
       };
     }

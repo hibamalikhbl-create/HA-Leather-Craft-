@@ -191,9 +191,15 @@ export default function App() {
 
   const addItemsToBag = useCallback(
     (incoming: CartItem[], toastMessage: string) => {
+      const available = incoming.filter((item) => !PRODUCT_MAP[item.productId]?.soldOut);
+      if (available.length === 0) {
+        const firstName = incoming[0]?.name || 'This item';
+        showToast(`${firstName} is currently sold out`);
+        return;
+      }
       setBagItems((prev) => {
         const next = [...prev];
-        for (const item of incoming) {
+        for (const item of available) {
           const existingIdx = next.findIndex((x) => x.cartKey === item.cartKey);
           if (existingIdx >= 0) {
             next[existingIdx] = {
@@ -206,7 +212,11 @@ export default function App() {
         }
         return next;
       });
-      showToast(toastMessage);
+      showToast(
+        available.length < incoming.length
+          ? `${toastMessage} (sold-out pieces excluded)`
+          : toastMessage
+      );
     },
     [showToast]
   );
@@ -649,6 +659,16 @@ export default function App() {
                     US: +1 (346) 874 0583
                   </a>
                 </li>
+                <li>
+                  <a
+                    href="https://www.instagram.com/haleathercraft/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-[#151413] underline underline-offset-4 hover:text-[#2a110e]"
+                  >
+                    Instagram: @haleathercraft
+                  </a>
+                </li>
               </ul>
               <div className="mt-4 flex flex-wrap gap-4 text-[12px] font-medium text-[#151413]">
                 <a
@@ -660,7 +680,7 @@ export default function App() {
                   Facebook
                 </a>
                 <a
-                  href="https://instagram.com/haleathercraft"
+                  href="https://www.instagram.com/haleathercraft/"
                   target="_blank"
                   rel="noreferrer"
                   className="underline underline-offset-4 hover:text-[#2a110e]"

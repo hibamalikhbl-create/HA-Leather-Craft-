@@ -2,9 +2,13 @@ import {
   ArrowRight,
   Award,
   Check,
+  ExternalLink,
   Globe,
+  Instagram,
   MessageSquare,
   PhoneCall,
+  Pin,
+  Play,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -33,6 +37,66 @@ const FEATURED_IDS = [
   '8747',
   'jkt-cognac-racer',
   'chestnut-ha-oval-wallet',
+];
+
+const INSTAGRAM_URL = 'https://www.instagram.com/haleathercraft/';
+
+const CELEBRITY_PINNED_REELS = [
+  {
+    id: 'reel-celeb-red-tote',
+    image: '/assets/clean/celeb_pin_3.jpg',
+    badge: 'Celebrity Pin',
+    title: 'Crimson Structured Tote in Tailored Ivory',
+    handle: '@haleathercraft',
+  },
+  {
+    id: 'reel-celeb-cognac-sling',
+    image: '/assets/clean/celeb_pin_1.jpg',
+    badge: 'Celebrity Pin',
+    title: 'Cognac Multi-Pocket Crossbody Showcase',
+    handle: '@haleathercraft',
+  },
+  {
+    id: 'reel-creator-oxblood',
+    image: '/assets/clean/celeb_pin_2.jpg',
+    badge: 'Creator Pin',
+    title: 'Oxblood HA Gold-Foil Structured Tote',
+    handle: '@haleathercraft',
+  },
+  {
+    id: 'reel-creator-giftset',
+    image: '/assets/clean/celeb_pin_gift.jpg',
+    badge: 'Creator Pin',
+    title: 'HA Gold-Foil Leather Gift Collection',
+    handle: '@aesthetic_by_jj',
+  },
+];
+
+const INSTAGRAM_FEED_GRID = [
+  {
+    image: '/assets/clean/oxblood_tote_front.jpg',
+    alt: 'Oxblood Saffiano Structured Tote with HA Medallion on Instagram',
+  },
+  {
+    image: '/src/assets/images/prod_noir_goldclasp_handbag_1795974655953.jpg',
+    alt: 'Noir Pebble Top-Handle Handbag Fluted Gold Clasp on Instagram',
+  },
+  {
+    image: '/src/assets/images/prod_cerulean_crescent_bag_1795974656629.jpg',
+    alt: 'Cerulean Blue Lizard-Grain Crescent Shoulder Bag on Instagram',
+  },
+  {
+    image: '/assets/clean/pouch_coin_black.jpg',
+    alt: 'HA Squeeze-Frame Pebbled Coin Pouch on Instagram',
+  },
+  {
+    image: '/src/assets/images/ha_craftsman_apron_white_1796217959024.jpg',
+    alt: 'HA Craftsman Two-Tone Pull-Up Workshop Apron on Instagram',
+  },
+  {
+    image: '/src/assets/images/clutch_croco_front_studio_1796217426737.jpg',
+    alt: 'Oxblood Croc-Embossed Accordion Clutch on Instagram',
+  },
 ];
 
 export function HomeHero({
@@ -426,6 +490,106 @@ export function HomeHero({
                 About Us →
               </a>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Homepage Footer Instagram Showcase — Pinned Celebrity & Creator Videos on Top of Feed Grid */}
+      <section
+        aria-label="Trusted by Celebrities and Creators on Instagram"
+        className="border-t border-[#dedad2] bg-white py-16 lg:py-20"
+      >
+        <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+          <div className="mb-8 flex flex-col gap-4 border-b border-[#dedad2] pb-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#2a110e]">
+                <Instagram className="h-3.5 w-3.5" />
+                <span>@haleathercraft · Official Instagram</span>
+              </p>
+              <h2 className="mt-2 font-display text-[32px] leading-[1.06] text-[#151413] sm:text-[42px]">
+                Trusted by Celebrities and Creators
+              </h2>
+            </div>
+
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[#151413] bg-[#151413] px-5 text-[12px] font-medium tracking-[0.04em] text-white transition-colors hover:bg-[#2a110e]"
+            >
+              <Instagram className="h-4 w-4" />
+              <span>Follow @haleathercraft</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          {/* Pinned Celebrity & Creator Video Reels on Top */}
+          <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#66625c]">
+            <Pin className="h-3.5 w-3.5 text-[#2a110e]" />
+            <span>Pinned Celebrity &amp; Creator Reels</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {CELEBRITY_PINNED_REELS.map((reel) => (
+              <a
+                key={reel.id}
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative aspect-[3/4] overflow-hidden border border-[#dedad2] bg-[#151413]"
+              >
+                <img
+                  src={reel.image}
+                  alt={reel.title}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+
+                <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-[#151413]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-xs">
+                  <Pin className="h-3 w-3" />
+                  <span>{reel.badge}</span>
+                </div>
+
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3 right-3 grid h-8 w-8 place-items-center bg-black/55 text-white backdrop-blur-xs transition-colors group-hover:bg-[#2a110e]"
+                >
+                  <Play className="h-3.5 w-3.5 fill-white" />
+                </span>
+
+                <div className="absolute right-0 bottom-0 left-0 p-4 text-white">
+                  <p className="text-[10px] font-medium tracking-[0.12em] text-white/80">
+                    {reel.handle}
+                  </p>
+                  <p className="mt-1 text-[13px] font-medium leading-snug text-white">
+                    {reel.title}
+                  </p>
+                </div>
+              </a>
+            ))}
+          </div>
+
+          {/* Atelier Instagram Feed Grid Below Pinned Reels */}
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {INSTAGRAM_FEED_GRID.map((post) => (
+              <a
+                key={post.image}
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative aspect-square overflow-hidden border border-[#e8e4dc] bg-white transition-colors hover:border-[#151413]"
+              >
+                <img
+                  src={post.image}
+                  alt={post.alt}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="h-full w-full object-contain p-2.5 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+                />
+              </a>
+            ))}
           </div>
         </div>
       </section>

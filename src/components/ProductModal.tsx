@@ -12,19 +12,51 @@ interface ProductModalProps {
 }
 
 function getPictureLabel(src: string, index: number): string {
+  const lower = src.toLowerCase();
+  if (lower.includes('apron') && lower.includes('inner')) {
+    return `Pic ${index + 1} · Inner Suede & Harness`;
+  }
   if (
-    src.includes('/src/assets/images/') ||
-    src.includes('/assets/clean/') ||
-    src.includes('/assets/ha/') ||
-    src.includes('9.30.07_PM__1__') ||
-    src.includes('9.30.08_PM_8aca7fa5') ||
-    src.includes('9.29.49_PM_fbd825f5') ||
-    src.includes('9.30.15_PM') ||
-    src.includes('9.30.14_PM') ||
-    src.includes('9.30.12_PM') ||
-    src.includes('9.30.11_PM')
+    lower.includes('_open') ||
+    lower.includes('interior') ||
+    lower.includes('_zips') ||
+    lower.includes('9.30.12_pm') ||
+    lower.includes('9.30.11_pm')
   ) {
-    return `Pic ${index + 1} · Studio White`;
+    return `Pic ${index + 1} · Inner View`;
+  }
+  if (
+    lower.includes('_back') ||
+    lower.includes('sling_back_') ||
+    lower.includes('sling_strap') ||
+    lower.includes('9.30.15_pm')
+  ) {
+    return `Pic ${index + 1} · Back & Straps`;
+  }
+  if (
+    lower.includes('_side') ||
+    lower.includes('9.30.14_pm') ||
+    lower.includes('_trolley') ||
+    lower.includes('_pocket') ||
+    lower.includes('_handle') ||
+    lower.includes('_eyelet') ||
+    lower.includes('_tassel') ||
+    lower.includes('_detail') ||
+    lower.includes('_buckle') ||
+    lower.includes('_macro') ||
+    lower.includes('_tip')
+  ) {
+    return `Pic ${index + 1} · Detail & Profile`;
+  }
+  if (
+    lower.includes('/src/assets/images/') ||
+    lower.includes('/assets/clean/') ||
+    lower.includes('/assets/ha/') ||
+    lower.includes('9.30.07_pm__1__') ||
+    lower.includes('9.30.08_pm_8aca7fa5') ||
+    lower.includes('9.29.49_pm_fbd825f5')
+  ) {
+    return `Pic ${index + 1} · Outer Studio`;
   }
   return `Picture ${index + 1}`;
 }
@@ -85,6 +117,7 @@ export function ProductModal({
   const activeFinish = chosenFinish || product.finishes[0] || '';
 
   const handleAdd = () => {
+    if (product.soldOut) return;
     const cleanMono = monogram.trim().toUpperCase();
     onAddItem(
       {
@@ -220,9 +253,16 @@ export function ProductModal({
             {product.seoTitle && (
               <p className="mt-1 text-[11px] font-medium text-[#2a110e]">{product.seoTitle}</p>
             )}
-            <p className="mt-2.5 font-mono-tabular text-[19px] font-semibold text-[#151413]">
-              {formatMoney(product.pkr, currency, product.usd)}
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
+              <p className="font-mono-tabular text-[19px] font-semibold text-[#151413]">
+                {formatMoney(product.pkr, currency, product.usd)}
+              </p>
+              {product.soldOut && (
+                <span className="bg-[#7a1e1e] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+                  Sold Out
+                </span>
+              )}
+            </div>
             <p className="mt-4 text-[13px] leading-relaxed text-[#66625c]">
               {product.seoCaption || product.description}
             </p>
@@ -298,10 +338,13 @@ export function ProductModal({
           <div className="mt-6 flex flex-col gap-2.5 border-t border-[#f0ede6] pt-5">
             <button
               type="button"
+              disabled={Boolean(product.soldOut)}
               onClick={handleAdd}
-              className="min-h-[48px] w-full bg-[#151413] text-[12px] font-medium tracking-[0.04em] text-white transition-colors hover:bg-[#2a110e]"
+              className="min-h-[48px] w-full bg-[#151413] text-[12px] font-medium tracking-[0.04em] text-white transition-colors hover:bg-[#2a110e] disabled:cursor-not-allowed disabled:bg-[#e8e4dc] disabled:text-[#66625c]"
             >
-              Add to Bag — {formatMoney(product.pkr, currency, product.usd)}
+              {product.soldOut
+                ? 'Sold Out — Currently Unavailable'
+                : `Add to Bag — ${formatMoney(product.pkr, currency, product.usd)}`}
             </button>
             {product.customSlot && onSendToCustomLook && (
               <button

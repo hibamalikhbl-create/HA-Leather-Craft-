@@ -54,6 +54,7 @@ export function LookbookSection({
   };
 
   const handleAddSinglePiece = (project: LookbookProject, product: Product) => {
+    if (product.soldOut) return;
     const option = product.options[0];
     const finish = product.finishes[0];
     onAddItems(
@@ -77,8 +78,9 @@ export function LookbookSection({
   };
 
   const handleAddCompleteProject = (project: LookbookProject, itemsList: Product[]) => {
-    if (itemsList.length === 0) return;
-    const cartItems: CartItem[] = itemsList.map((product) => {
+    const inStockItems = itemsList.filter((p) => !p.soldOut);
+    if (inStockItems.length === 0) return;
+    const cartItems: CartItem[] = inStockItems.map((product) => {
       const option = product.options[0];
       const finish = product.finishes[0];
       return {
@@ -100,7 +102,7 @@ export function LookbookSection({
 
     onAddItems(
       cartItems,
-      `${project.title} (${itemsList.length} pieces · ${project.bundleDiscountPercent}% off) added to bag`
+      `${project.title} (${inStockItems.length} available pieces · ${project.bundleDiscountPercent}% off) added to bag`
     );
     markAdded(`bundle:${project.id}`);
   };
@@ -337,10 +339,17 @@ export function LookbookSection({
 
                               <button
                                 type="button"
+                                disabled={Boolean(prod.soldOut)}
                                 onClick={() => handleAddSinglePiece(project, prod)}
-                                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 border border-[#151413] bg-white px-3.5 text-[11px] font-medium whitespace-nowrap text-[#151413] transition-colors hover:bg-[#151413] hover:text-white"
+                                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 border px-3.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                                  prod.soldOut
+                                    ? 'cursor-not-allowed border-[#dedad2] bg-[#f4f1ec] text-[#66625c]'
+                                    : 'border-[#151413] bg-white text-[#151413] hover:bg-[#151413] hover:text-white'
+                                }`}
                               >
-                                {itemAdded ? (
+                                {prod.soldOut ? (
+                                  <span>Sold Out</span>
+                                ) : itemAdded ? (
                                   <>
                                     <Check className="h-3.5 w-3.5" />
                                     <span>Added</span>

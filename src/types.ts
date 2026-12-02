@@ -2,12 +2,14 @@ export type Currency = 'USD' | 'PKR';
 
 export type ProductCategory =
   | 'Hand Bags'
+  | 'Backpacks'
   | 'Briefcases'
   | 'Clutches'
   | 'Men Wallets'
   | 'Card Cases'
   | 'Accessories'
   | 'Pouches'
+  | 'Aprons'
   | 'Finery Bags'
   | 'Eid Special'
   | 'Jackets & Coats';
@@ -30,6 +32,7 @@ export interface Product {
   options: string[];
   finishes: string[];
   tag?: string;
+  soldOut?: boolean;
   supportsMonogram: boolean;
   customSlot?: 'bag' | 'wallet' | 'accessory';
 }

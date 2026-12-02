@@ -60,9 +60,15 @@ export function CustomLookStudio({
   const [activeSlotTab, setActiveSlotTab] = useState<'bag' | 'wallet' | 'accessory'>('bag');
   const [title, setTitle] = useState('Karachi Signature Ensemble');
   const [baseLookId, setBaseLookId] = useState(RUNWAY_LOOKS[0].id);
-  const [bagId, setBagId] = useState(bags[0].id);
-  const [walletId, setWalletId] = useState(wallets[0].id);
-  const [accessoryId, setAccessoryId] = useState(accessories[0].id);
+  const [bagId, setBagId] = useState(
+    () => bags.find((p) => p.category === 'Hand Bags' && !p.soldOut)?.id || bags[0].id
+  );
+  const [walletId, setWalletId] = useState(
+    () => wallets.find((p) => !p.soldOut)?.id || wallets[0].id
+  );
+  const [accessoryId, setAccessoryId] = useState(
+    () => accessories.find((p) => !p.soldOut)?.id || accessories[0].id
+  );
 
   const [leatherFinish, setLeatherFinish] = useState(LEATHER_FINISHES[0].name);
   const [autoCoordinateColor, setAutoCoordinateColor] = useState(true);
@@ -148,6 +154,11 @@ export function CustomLookStudio({
     const bundleUsd = Math.round(subtotalUsd * 0.9);
     return { subtotalPkr, subtotalUsd, bundlePkr, bundleUsd };
   }, [selectedPieces]);
+
+  const hasSoldOutSelection = useMemo(
+    () => selectedPieces.some((p) => Boolean(p.product.soldOut)),
+    [selectedPieces]
+  );
 
   const activeProductsList = useMemo(() => {
     const raw = activeSlotTab === 'bag' ? bags : activeSlotTab === 'wallet' ? wallets : accessories;
@@ -405,9 +416,16 @@ export function CustomLookStudio({
                       >
                         {product.name}
                       </button>
-                      <p className="font-mono-tabular text-[11px] text-[#66625c]">
-                        {formatMoney(product.pkr, currency, product.usd)}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-mono-tabular text-[11px] text-[#66625c]">
+                          {formatMoney(product.pkr, currency, product.usd)}
+                        </p>
+                        {product.soldOut && (
+                          <span className="bg-[#7a1e1e] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white">
+                            Sold Out
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -453,17 +471,21 @@ export function CustomLookStudio({
 
                 <button
                   type="button"
-                  onClick={() =>
+                  disabled={hasSoldOutSelection}
+                  onClick={() => {
+                    if (hasSoldOutSelection) return;
                     onOrderCustomLook(
                       buildOrderItems(title.trim() || 'Karachi Signature Ensemble'),
                       title.trim() || 'Karachi Signature Ensemble',
                       true
-                    )
-                  }
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 bg-[#151413] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[#2a110e]"
+                    );
+                  }}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 bg-[#151413] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[#2a110e] disabled:cursor-not-allowed disabled:bg-[#e8e4dc] disabled:text-[#66625c]"
                 >
-                  <span>Order Custom Look</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <span>
+                    {hasSoldOutSelection ? 'Sold Out Piece Selected' : 'Order Custom Look'}
+                  </span>
+                  {!hasSoldOutSelection && <ArrowRight className="h-4 w-4" />}
                 </button>
               </div>
             </div>
@@ -696,6 +718,11 @@ export function CustomLookStudio({
                             loading="lazy"
                             className="h-full w-full object-contain p-3 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                           />
+                          {prod.soldOut && (
+                            <span className="absolute top-2 left-2 bg-[#7a1e1e] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white">
+                              Sold Out
+                            </span>
+                          )}
                           {isSelected && (
                             <span className="absolute top-2 right-2 grid h-6 w-6 place-items-center rounded-full bg-[#151413] text-white">
                               <Check className="h-3.5 w-3.5" />

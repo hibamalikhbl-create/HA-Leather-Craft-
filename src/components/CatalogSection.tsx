@@ -38,6 +38,7 @@ export function CatalogSection({
   }, [selectedCategory, searchQuery]);
 
   const quickAdd = (product: Product) => {
+    if (product.soldOut) return;
     const chosenOpt = product.options[0];
     const chosenFinish = product.finishes[0];
     onAddItem(
@@ -120,6 +121,10 @@ export function CatalogSection({
             {filteredProducts.map((product) => {
               const added = justAddedId === product.id;
               const photoCount = product.galleryImages?.length || 1;
+              const secondarySrc =
+                product.galleryImages && product.galleryImages.length > 1
+                  ? product.galleryImages[1]
+                  : null;
               return (
                 <article
                   key={product.id}
@@ -136,26 +141,52 @@ export function CatalogSection({
                         <p className="mt-1 text-[11px] text-[#66625c]">{product.leatherGrade}</p>
                       </div>
                     ) : (
-                      <img
-                        src={product.image}
-                        alt={product.seoTitle || product.name}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [product.image]: true }))
-                        }
-                        className={`h-full w-full transition-transform duration-700 group-hover:scale-105 ${
-                          product.imageFit === 'cover'
-                            ? 'object-cover object-top'
-                            : 'object-contain p-5 mix-blend-multiply'
-                        }`}
-                      />
+                      <>
+                        <img
+                          src={product.image}
+                          alt={product.seoTitle || product.name}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [product.image]: true }))
+                          }
+                          className={`h-full w-full transition-all duration-500 ${
+                            secondarySrc && !failedImages[secondarySrc]
+                              ? 'group-hover:opacity-0'
+                              : 'group-hover:scale-105'
+                          } ${
+                            product.imageFit === 'cover'
+                              ? 'object-cover object-top'
+                              : 'object-contain p-5 mix-blend-multiply'
+                          }`}
+                        />
+                        {secondarySrc && !failedImages[secondarySrc] && (
+                          <img
+                            src={secondarySrc}
+                            alt={`${product.seoTitle || product.name} — Inner & Alternate View`}
+                            referrerPolicy="no-referrer"
+                            loading="lazy"
+                            onError={() =>
+                              setFailedImages((prev) => ({ ...prev, [secondarySrc]: true }))
+                            }
+                            className={`pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${
+                              product.imageFit === 'cover'
+                                ? 'object-cover object-top'
+                                : 'object-contain p-5 mix-blend-multiply'
+                            }`}
+                          />
+                        )}
+                      </>
                     )}
-                    {product.tag && (
+                    {product.soldOut ? (
+                      <span className="absolute top-3 left-3 bg-[#7a1e1e] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
+                        Sold Out
+                      </span>
+                    ) : product.tag ? (
                       <span className="absolute top-3 left-3 bg-[#151413] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
                         {product.tag}
                       </span>
-                    )}
+                    ) : null}
                   </button>
 
                   <div className="flex flex-1 flex-col justify-between p-4">
@@ -206,10 +237,17 @@ export function CatalogSection({
                         )}
                         <button
                           type="button"
+                          disabled={Boolean(product.soldOut)}
                           onClick={() => quickAdd(product)}
-                          className="inline-flex h-9 items-center gap-1.5 bg-[#151413] px-3.5 text-[11px] font-medium text-white transition-colors hover:bg-[#2a110e]"
+                          className={`inline-flex h-9 items-center gap-1.5 px-3.5 text-[11px] font-medium transition-colors ${
+                            product.soldOut
+                              ? 'cursor-not-allowed border border-[#dedad2] bg-[#f4f1ec] text-[#66625c]'
+                              : 'bg-[#151413] text-white hover:bg-[#2a110e]'
+                          }`}
                         >
-                          {added ? (
+                          {product.soldOut ? (
+                            <span>Sold Out</span>
+                          ) : added ? (
                             <>
                               <Check className="h-3.5 w-3.5" />
                               <span>Added</span>

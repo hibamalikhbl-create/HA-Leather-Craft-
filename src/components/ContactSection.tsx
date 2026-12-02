@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Check, Instagram, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
 
 export function ContactSection() {
   const [name, setName] = useState('');
@@ -91,6 +91,21 @@ export function ContactSection() {
                 <p className="font-mono-tabular text-[14px] font-medium text-[#151413]">
                   +1 (346) 874 0583
                 </p>
+              </div>
+            </a>
+
+            <a
+              href="https://www.instagram.com/haleathercraft/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-4 border border-[#e8e4dc] bg-[#faf8f5] p-4 transition-colors hover:border-[#151413]"
+            >
+              <Instagram className="h-5 w-5 text-[#2a110e]" />
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.16em] text-[#66625c]">
+                  Instagram · Celebrity Reels &amp; Atelier Feed
+                </p>
+                <p className="text-[14px] font-medium text-[#151413]">@haleathercraft</p>
               </div>
             </a>
 

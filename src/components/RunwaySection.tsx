@@ -134,9 +134,10 @@ export function RunwaySection({
   }, [activeLookProducts, activeLook.bundleDiscountPercent]);
 
   const allLookAdded = useMemo(() => {
+    const inStock = activeLookProducts.filter((e) => !e.product.soldOut);
     return (
-      activeLookProducts.length > 0 &&
-      activeLookProducts.every((e) => addedCards[`${activeLook.id}:${e.slot}`])
+      inStock.length > 0 &&
+      inStock.every((e) => addedCards[`${activeLook.id}:${e.slot}`])
     );
   }, [activeLookProducts, activeLook.id, addedCards]);
 
@@ -578,6 +579,7 @@ export function RunwaySection({
   };
 
   const confirmSingleAdd = (slot: number, product: Product) => {
+    if (product.soldOut) return;
     const key = `${activeLook.id}:${slot}`;
     const chosenOption = selectedOptions[key] || product.options[0];
     const chosenFinish = selectedFinishes[key] || product.finishes[0];
@@ -621,6 +623,7 @@ export function RunwaySection({
     setBundleMsg('');
 
     const pending = activeLookProducts.filter((e) => {
+      if (e.product.soldOut) return false;
       const key = `${activeLook.id}:${e.slot}`;
       return !addedCards[key] && !touchedCards[key];
     });
@@ -639,7 +642,9 @@ export function RunwaySection({
       return;
     }
 
-    const toAdd = activeLookProducts.filter((e) => !addedCards[`${activeLook.id}:${e.slot}`]);
+    const toAdd = activeLookProducts.filter(
+      (e) => !e.product.soldOut && !addedCards[`${activeLook.id}:${e.slot}`]
+    );
     if (toAdd.length === 0) return;
 
     setBundleLoading(true);
@@ -1237,10 +1242,17 @@ export function RunwaySection({
                         </button>
 
                         <div className="flex min-w-0 flex-col gap-1">
-                          <span className="truncate text-[10px] uppercase tracking-[0.14em] text-[#66625c]">
-                            {product.category}
-                            {isSwapped ? ' · Custom Swap' : ''}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-[10px] uppercase tracking-[0.14em] text-[#66625c]">
+                              {product.category}
+                              {isSwapped ? ' · Custom Swap' : ''}
+                            </span>
+                            {product.soldOut && (
+                              <span className="shrink-0 bg-[#7a1e1e] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white">
+                                Sold Out
+                              </span>
+                            )}
+                          </div>
                           <button
                             type="button"
                             onClick={() => onInspectProduct?.(product)}
@@ -1338,6 +1350,7 @@ export function RunwaySection({
                               {swapOptions.map((optProd) => (
                                 <option key={optProd.id} value={optProd.id}>
                                   {optProd.name} — {formatMoney(optProd.pkr, currency, optProd.usd)}
+                                  {optProd.soldOut ? ' (Sold Out)' : ''}
                                 </option>
                               ))}
                             </select>
@@ -1431,10 +1444,13 @@ export function RunwaySection({
 
                           <button
                             type="button"
+                            disabled={Boolean(product.soldOut)}
                             onClick={() => confirmSingleAdd(slot, product)}
-                            className="min-h-[40px] w-full bg-[#151413] px-4 text-[11px] font-medium tracking-[0.04em] text-white transition-colors hover:bg-[#2a110e]"
+                            className="min-h-[40px] w-full bg-[#151413] px-4 text-[11px] font-medium tracking-[0.04em] text-white transition-colors hover:bg-[#2a110e] disabled:cursor-not-allowed disabled:bg-[#e8e4dc] disabled:text-[#66625c]"
                           >
-                            Add {product.name} — {formatMoney(product.pkr, currency, product.usd)}
+                            {product.soldOut
+                              ? 'Sold Out — Swap Piece Above to Order'
+                              : `Add ${product.name} — ${formatMoney(product.pkr, currency, product.usd)}`}
                           </button>
                         </div>
                       )}
