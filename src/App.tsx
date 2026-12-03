@@ -96,7 +96,10 @@ export default function App() {
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter((item: CartItem) => Boolean(PRODUCT_MAP[item?.productId]));
+      return parsed.filter((item: CartItem) => {
+        const prod = PRODUCT_MAP[item?.productId];
+        return Boolean(prod && !prod.soldOut);
+      });
     } catch {
       return [];
     }

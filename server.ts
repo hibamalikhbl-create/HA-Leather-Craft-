@@ -9,6 +9,7 @@ import {
   attachVoiceAgentWebSocket,
   runAtelierChat,
   synthesizeHumanSpeech,
+  transcribeUserAudio,
 } from './src/server/atelierAgent.ts';
 import type {
   CartItem,
@@ -444,6 +445,22 @@ async function startServer() {
     }
   });
 
+  app.post('/api/assistant/transcribe', express.json({ limit: '4mb' }), async (req, res) => {
+    try {
+      const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64 : '';
+      const mimeType = sanitizeText(req.body?.mimeType, 40) || 'audio/webm';
+      if (!audioBase64) {
+        res.status(400).json({ error: 'Audio data is required.' });
+        return;
+      }
+      const transcript = await transcribeUserAudio(audioBase64, mimeType);
+      res.json({ transcript });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to transcribe audio.';
+      res.status(502).json({ error: msg });
+    }
+  });
+
   app.get('/api/custom-looks', (_req, res) => {
     const store = readStore();
     const valid = store.customLooks.filter(
@@ -638,8 +655,12 @@ async function startServer() {
     for (const entry of rawItems) {
       const productId = sanitizeText(entry.productId, 60);
       const product = PRODUCT_MAP[productId];
-      if (!product) {
-        res.status(400).json({ error: 'One or more items in your bag are unavailable.' });
+      if (!product || product.soldOut) {
+        res.status(400).json({
+          error: product?.soldOut
+            ? `${product.name} is currently sold out and cannot be ordered.`
+            : 'One or more items in your bag are unavailable.',
+        });
         return;
       }
       const qty = Number(entry.quantity);

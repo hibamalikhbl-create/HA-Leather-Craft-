@@ -3,6 +3,7 @@ import type { Server as HttpServer } from 'node:http';
 import {
   GoogleGenAI,
   Modality,
+  ThinkingLevel,
   Type,
   type Content,
   type FunctionDeclaration,
@@ -29,23 +30,98 @@ export interface AtelierAgentDeps {
   };
 }
 
-function getGenAI(): GoogleGenAI | null {
+let cachedAi: GoogleGenAI | null | undefined;
+let cachedBetaAi: GoogleGenAI | null | undefined;
+
+function getGenAI(apiVersion?: 'v1' | 'v1beta'): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+  if (apiVersion === 'v1beta') {
+    if (!cachedBetaAi) {
+      cachedBetaAi = new GoogleGenAI({
+        apiKey,
+        apiVersion: 'v1beta',
+        httpOptions: {
+          timeout: 22000,
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+    }
+    return cachedBetaAi;
+  }
+  if (!cachedAi) {
+    cachedAi = new GoogleGenAI({
+      apiKey,
+      ...(apiVersion ? { apiVersion } : {}),
+      httpOptions: {
+        timeout: 22000,
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
       },
-    },
-  });
+    });
+  }
+  return cachedAi;
 }
 
-const CATALOG_BRIEF = PRODUCTS.map(
-  (p) =>
-    `${p.id} | ${p.name} | ${p.category} | slot=${p.customSlot || 'outerwear'} | PKR ${p.pkr} ($${p.usd}) | finishes=[${p.finishes.join(', ')}]`
-).join('\n');
+function extractReadableApiError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  if (!raw) return fallback;
+
+  // Check if SDK wrapped a JSON error payload
+  try {
+    const parsed = JSON.parse(raw) as { error?: { code?: number; message?: string; status?: string } };
+    if (parsed?.error?.message) {
+      if (parsed.error.code === 403 || parsed.error.status === 'PERMISSION_DENIED') {
+        return 'Atelier AI key lacks permission or is invalid. Please check GEMINI_API_KEY in Settings > Secrets.';
+      }
+      if (parsed.error.code === 429 || parsed.error.status === 'RESOURCE_EXHAUSTED') {
+        return 'Atelier AI is receiving high traffic right now. Please wait a few seconds and try again.';
+      }
+      if (parsed.error.code === 503 || parsed.error.status === 'UNAVAILABLE') {
+        return 'Atelier AI service is momentarily busy. Please try again in a moment.';
+      }
+      return parsed.error.message;
+    }
+  } catch {
+    // non-JSON string
+  }
+
+  if (/PERMISSION_DENIED|API_KEY_INVALID|403/.test(raw)) {
+    return 'Please check your GEMINI_API_KEY in Settings > Secrets.';
+  }
+  if (/503|UNAVAILABLE|high demand/i.test(raw)) {
+    return 'Atelier AI is temporarily busy due to high demand. Please try again in a moment.';
+  }
+  return raw.length > 220 ? `${raw.slice(0, 220)}...` : raw;
+}
+
+function isRetryableModelError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /503|UNAVAILABLE|429|RESOURCE_EXHAUSTED|500|INTERNAL|high demand|timeout|abort|ECONNRESET/i.test(msg);
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const CATEGORY_SUMMARY = Object.entries(
+  PRODUCTS.reduce<Record<string, { inStock: number; soldOut: number; sampleIds: string[] }>>((acc, p) => {
+    const entry = acc[p.category] || { inStock: 0, soldOut: 0, sampleIds: [] };
+    if (p.soldOut) {
+      entry.soldOut++;
+    } else {
+      entry.inStock++;
+      if (entry.sampleIds.length < 3) {
+        entry.sampleIds.push(`${p.id} (PKR ${p.pkr}/$${p.usd})`);
+      }
+    }
+    acc[p.category] = entry;
+    return acc;
+  }, {})
+)
+  .map(([cat, info]) => `${cat}: ${info.inStock} in stock (${info.soldOut} sold out) · examples: ${info.sampleIds.join(', ')}`)
+  .join('\n');
 
 const RUNWAY_BRIEF = RUNWAY_LOOKS.map(
   (l) => `${l.id} (#${l.numberLabel} "${l.name}"): ${l.subtitle}`
@@ -63,10 +139,10 @@ BRAND FACTS:
 - Certifications: ISO 14001, ISO 9001, C-TPAT, ISO 45001. Upcoming exhibition: MERA Brand Pakistan 2027.
 - Shipping: Free shipping anywhere inside Pakistan (2-4 business days); flat $30 worldwide express (5-9 business days).
 - Gifting & Bundles: Complimentary hand-wrapped gift packaging on every order. Ordering any 3-piece Runway or Custom Look grants 10% bundle savings.
-- Direct Contacts: haleathercraft@gmail.com | PK +92 304 202 4555 | US +1 (346) 874 0583.
+- Direct Contacts: haleathercraft@gmail.com | PK +92 304 202 4555 | US +1 (346) 874 0583 | Instagram: @haleathercraft.
 
-AVAILABLE IN-STOCK CATALOG (${PRODUCTS.length} ITEMS ONLY — NEVER INVENT SKUS):
-${CATALOG_BRIEF}
+CATALOG OVERVIEW (${PRODUCTS.length} ITEMS — ALWAYS CALL searchCatalog FOR EXACT SKUS, PRICES & STOCK; NEVER INVENT SKUS OR ADD SOLD OUT ITEMS):
+${CATEGORY_SUMMARY}
 
 RUNWAY LOOKS:
 ${RUNWAY_BRIEF}
@@ -75,8 +151,8 @@ CLIENT LOOKBOOK COMMISSIONS:
 ${LOOKBOOK_BRIEF}
 
 YOUR CAPABILITIES (YOU CAN DO EVERYTHING FOR THE CUSTOMER):
-- Use tools actively whenever the shopper asks to find pieces, switch pages (/ for Home, /runway for 3D Runway & Custom Look Studio, /lookbook for Past Client Commissions Lookbook, /shop for Shop, /about for Heritage/Reviews, /track-order for Live Order Tracking, /contact for Studio Contact), inspect or swap a Runway look, build a Custom Leather Look, add items or ensembles to their shopping bag, open checkout, track an order (e.g., HAL-2026-1042), or submit a bespoke/corporate inquiry.
-- Keep spoken and chat replies warm, refined, concise, and practical (2-4 sentences unless listing curated recommendations). Plain prose without cluttered symbols when speaking aloud.
+- Use tools actively whenever the shopper asks to find pieces (searchCatalog), switch pages (/ for Home, /runway for 3D Runway & Custom Look Studio, /lookbook for Past Client Commissions Lookbook, /shop for Shop, /about for Heritage/Reviews, /track-order for Live Order Tracking, /contact for Studio Contact), inspect or swap a Runway look, build a Custom Leather Look, add IN-STOCK items or ensembles to their shopping bag, open checkout, track an order (e.g., HAL-2026-1042), or submit a bespoke/corporate inquiry.
+- Keep spoken and chat replies warm, refined, concise, and practical (2-4 sentences unless listing curated recommendations). Always write clean plain prose without markdown bold asterisks (**) or hashtags.
 ${contextNote ? `\nCURRENT SESSION CONTEXT:\n${contextNote}` : ''}`;
 }
 
@@ -84,19 +160,19 @@ export const ATELIER_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: 'searchCatalog',
     description:
-      `Search the ${PRODUCTS.length} available HA Leather Craft products by keyword, category, customSlot, or max PKR budget.`,
+      `Search the ${PRODUCTS.length} HA Leather Craft products by keyword, category, customSlot, or max PKR budget.`,
     parameters: {
       type: Type.OBJECT,
       properties: {
         query: {
           type: Type.STRING,
           description:
-            'Search keywords like jacket, racer, shearling, suede, briefcase, pilot, backpack, rucksack, sling, handbag, tote, croco, clutch, wallet, card, coin pouch, apron, cognac, black, cerulean, sand, belt.',
+            'Search keywords like jacket, racer, shearling, suede, briefcase, pilot, backpack, rucksack, sling, handbag, tote, croco, clutch, wallet, card, coin pouch, apron, cognac, black, cerulean, belt.',
         },
         category: {
           type: Type.STRING,
           description:
-            'Optional exact category: Hand Bags, Backpacks, Briefcases, Jackets & Coats, Clutches, Men Wallets, Card Cases, Accessories, Pouches, Aprons, Finery Bags, Eid Special.',
+            'Optional exact category: Pouches, Clutches, Jackets & Coats, Backpacks, Briefcases, Hand Bags, Finery Bags, Men Wallets, Card Cases, Accessories, Aprons, Eid Special.',
         },
         maxPkr: {
           type: Type.NUMBER,
@@ -122,13 +198,13 @@ export const ATELIER_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: 'addProductToBag',
-    description: 'Add a specific available in-stock product to the customer shopping bag.',
+    description: 'Add a specific IN-STOCK product to the customer shopping bag.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         productId: {
           type: Type.STRING,
-          description: `Exact product ID from the ${PRODUCTS.length}-item catalog (e.g. 8747, 8581, 8436, cerulean-crescent-bag, noir-goldclasp-handbag, jkt-cognac-racer, duo-card).`,
+          description: `Exact IN-STOCK product ID from the ${PRODUCTS.length}-item catalog (e.g. 8747, 8581, cerulean-crescent-bag, noir-goldclasp-handbag, jkt-cognac-racer, duo-card).`,
         },
         option: {
           type: Type.STRING,
@@ -153,23 +229,23 @@ export const ATELIER_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: 'createCustomLook',
     description:
-      'Build a 3-piece Custom Leather Look ensemble (1 bag, 1 wallet/clutch, 1 card case/gift) with hide tone, stitch tone, hardware, packaging, and monogram. Can load into the Studio on /runway and/or add straight to bag with 10% off.',
+      'Build a 3-piece Custom Leather Look ensemble (1 in-stock bag, 1 in-stock wallet/clutch, 1 in-stock card case/gift) with hide tone, stitch tone, hardware, packaging, and monogram. Loads into the Studio on /runway and optionally adds straight to bag with 10% off.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         bagId: {
           type: Type.STRING,
           description:
-            'Product ID with slot=bag or Clutches (e.g. 8747, 8581, 8590, 8586, 8436, 8262, cerulean-crescent-bag, noir-goldclasp-handbag, espresso-pebble-crossbody, cognac-ha-satchel).',
+            'In-stock Product ID with slot=bag or Clutches (e.g. 8747, 8581, 8590, 8586, 8262, cerulean-crescent-bag, noir-goldclasp-handbag, espresso-pebble-crossbody, cognac-ha-satchel).',
         },
         walletId: {
           type: Type.STRING,
           description:
-            'Product ID with slot=wallet (e.g. blk-red-gift, blkwallet, brn-classic-bifold, 8847, maroonclassic, 8304, chestnut-ha-oval-wallet).',
+            'In-stock Product ID with slot=wallet (e.g. blk-red-gift, blkwallet, brn-classic-bifold, 8847, maroonclassic, 8304, chestnut-ha-oval-wallet).',
         },
         accessoryId: {
           type: Type.STRING,
-          description: 'Product ID with slot=accessory (e.g. duo-card, 8313, ziplet, 8287, maroonslot, ivory-silver-dress-belt).',
+          description: 'In-stock Product ID with slot=accessory (e.g. duo-card, 8313, ziplet, 8287, maroonslot, ivory-silver-dress-belt).',
         },
         title: {
           type: Type.STRING,
@@ -306,6 +382,7 @@ function executeAtelierTool(
           id: p.id,
           name: p.name,
           category: p.category,
+          soldOut: Boolean(p.soldOut),
           pkr: p.pkr,
           usd: p.usd,
           finishes: p.finishes,
@@ -329,7 +406,7 @@ function executeAtelierTool(
     const prod = PRODUCT_MAP[productId];
     if (!prod) {
       return {
-        result: { error: `Product ${productId} not found in available catalog.` },
+        result: { error: `Product ${productId} not found in catalog.` },
         clientActions,
       };
     }
@@ -384,12 +461,18 @@ function executeAtelierTool(
   }
 
   if (name === 'createCustomLook') {
-    const bag = PRODUCT_MAP[String(args.bagId || '')] || PRODUCTS.find((p) => p.customSlot === 'bag')!;
-    const wallet =
-      PRODUCT_MAP[String(args.walletId || '')] || PRODUCTS.find((p) => p.customSlot === 'wallet')!;
-    const accessory =
-      PRODUCT_MAP[String(args.accessoryId || '')] ||
-      PRODUCTS.find((p) => p.customSlot === 'accessory')!;
+    const pickInStock = (candidateId: unknown, slot: 'bag' | 'wallet' | 'accessory') => {
+      const exact = PRODUCT_MAP[String(candidateId || '')];
+      if (exact && !exact.soldOut) return exact;
+      return (
+        PRODUCTS.find((p) => p.customSlot === slot && !p.soldOut) ||
+        PRODUCTS.find((p) => p.customSlot === slot)!
+      );
+    };
+
+    const bag = pickInStock(args.bagId, 'bag');
+    const wallet = pickInStock(args.walletId, 'wallet');
+    const accessory = pickInStock(args.accessoryId, 'accessory');
 
     const title =
       typeof args.title === 'string' && args.title.trim()
@@ -433,24 +516,26 @@ function executeAtelierTool(
 
     if (args.addToBagNow) {
       const groupId = `custom-${crypto.randomBytes(3).toString('hex')}`;
-      const items = [bag, wallet, accessory].map((prod) => ({
-        cartKey: `${prod.id}::${leatherFinish}::${stitchTone}::${monogram}::${groupId}`,
-        productId: prod.id,
-        name: prod.name,
-        category: prod.category,
-        image: prod.image,
-        option: prod.options[0],
-        finish: leatherFinish,
-        stitchTone,
-        packaging,
-        monogram: prod.supportsMonogram && monogram ? monogram : undefined,
-        quantity: 1,
-        unitPkr: prod.pkr,
-        unitUsd: prod.usd,
-        bundleGroupId: groupId,
-        bundleGroupTitle: title,
-        discountPercent: 10,
-      }));
+      const items = [bag, wallet, accessory]
+        .filter((prod) => !prod.soldOut)
+        .map((prod) => ({
+          cartKey: `${prod.id}::${leatherFinish}::${stitchTone}::${monogram}::${groupId}`,
+          productId: prod.id,
+          name: prod.name,
+          category: prod.category,
+          image: prod.image,
+          option: prod.options[0],
+          finish: leatherFinish,
+          stitchTone,
+          packaging,
+          monogram: prod.supportsMonogram && monogram ? monogram : undefined,
+          quantity: 1,
+          unitPkr: prod.pkr,
+          unitUsd: prod.usd,
+          bundleGroupId: groupId,
+          bundleGroupTitle: title,
+          discountPercent: 10,
+        }));
       clientActions.push({
         type: 'addCustomLookToBag',
         items,
@@ -544,6 +629,46 @@ function executeAtelierTool(
   return { result: { error: `Unknown tool: ${name}` }, clientActions };
 }
 
+async function generateWithResilientModel(
+  ai: GoogleGenAI,
+  contents: Content[],
+  systemInstruction: string
+) {
+  const betaAi = getGenAI('v1beta') || ai;
+  const attempts: { client: GoogleGenAI; model: string; delayMs: number }[] = [
+    { client: ai, model: 'gemini-4-hydrogen', delayMs: 0 },
+    { client: ai, model: 'gemini-3.1-flash-lite', delayMs: 750 },
+    { client: betaAi, model: 'gemini-4-hydrogen', delayMs: 1400 },
+  ];
+
+  let lastError: unknown = null;
+  for (const attempt of attempts) {
+    if (attempt.delayMs > 0) {
+      await sleep(attempt.delayMs);
+    }
+    try {
+      return await attempt.client.models.generateContent({
+        model: attempt.model,
+        contents,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          abortSignal: AbortSignal.timeout(18000),
+          tools: [{ functionDeclarations: ATELIER_TOOL_DECLARATIONS }],
+        },
+      });
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err || '');
+      console.warn(`[AtelierChat] ${attempt.model} failed:`, msg.slice(0, 180));
+      if (!isRetryableModelError(err)) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}
+
 export async function runAtelierChat(
   params: {
     messages: { role: 'user' | 'model'; text: string }[];
@@ -558,57 +683,72 @@ export async function runAtelierChat(
     throw new Error('GEMINI_API_KEY is not configured. Add it in Settings > Secrets.');
   }
 
-  const contents: Content[] = params.messages.slice(-14).map((m) => ({
-    role: m.role === 'model' ? 'model' : 'user',
-    parts: [{ text: String(m.text || '').slice(0, 2000) }],
-  }));
+  const contents: Content[] = params.messages.slice(-14).map((m) => {
+    const rawText =
+      typeof m.text === 'string'
+        ? m.text
+        : typeof (m as unknown as { content?: unknown }).content === 'string'
+          ? String((m as unknown as { content?: unknown }).content)
+          : '';
+    return {
+      role: m.role === 'model' ? 'model' : 'user',
+      parts: [{ text: rawText.slice(0, 2000) }],
+    };
+  });
 
   const contextNote = `Route: ${params.currentRoute || '/'} | Currency: ${params.currency || 'USD'} | Bag: ${params.bagSummary || 'empty'}`;
+  const systemInstruction = buildSystemInstruction(contextNote);
   const allActions: ClientAgentAction[] = [];
 
-  for (let round = 0; round < 4; round++) {
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents,
-      config: {
-        systemInstruction: buildSystemInstruction(contextNote),
-        tools: [{ functionDeclarations: ATELIER_TOOL_DECLARATIONS }],
-      },
-    });
+  try {
+    for (let round = 0; round < 4; round++) {
+      const response = await generateWithResilientModel(ai, contents, systemInstruction);
 
-    const functionCalls = response.functionCalls;
-    if (!functionCalls || functionCalls.length === 0) {
+      const functionCalls = response.functionCalls;
+      if (!functionCalls || functionCalls.length === 0) {
+        const cleanReply = (response.text || 'How can I assist you with HA Leather Craft today?')
+          .replace(/\*\*/g, '')
+          .trim();
+        return {
+          reply: cleanReply,
+          actions: allActions,
+        };
+      }
+
+      const modelContent = response.candidates?.[0]?.content;
+      if (modelContent) {
+        contents.push(modelContent);
+      }
+
+      const responseParts = functionCalls.map((call) => {
+        const exec = executeAtelierTool(
+          call.name || '',
+          (call.args as Record<string, unknown>) || {},
+          deps
+        );
+        allActions.push(...exec.clientActions);
+        return {
+          functionResponse: {
+            id: call.id,
+            name: call.name || '',
+            response: exec.result,
+          },
+        };
+      });
+
+      contents.push({
+        role: 'user',
+        parts: responseParts,
+      });
+    }
+  } catch (err) {
+    if (allActions.length > 0) {
       return {
-        reply: (response.text || 'How can I assist you with HA Leather Craft today?').trim(),
+        reply: 'I have updated your Maison HA selection on screen. Let me know if you would like to adjust anything else.',
         actions: allActions,
       };
     }
-
-    const modelContent = response.candidates?.[0]?.content;
-    if (modelContent) {
-      contents.push(modelContent);
-    }
-
-    const responseParts = functionCalls.map((call) => {
-      const exec = executeAtelierTool(
-        call.name || '',
-        (call.args as Record<string, unknown>) || {},
-        deps
-      );
-      allActions.push(...exec.clientActions);
-      return {
-        functionResponse: {
-          id: call.id,
-          name: call.name || '',
-          response: exec.result,
-        },
-      };
-    });
-
-    contents.push({
-      role: 'user',
-      parts: responseParts,
-    });
+    throw new Error(extractReadableApiError(err, 'Unable to reach Atelier AI Concierge.'));
   }
 
   return {
@@ -617,12 +757,60 @@ export async function runAtelierChat(
   };
 }
 
+export async function transcribeUserAudio(
+  audioBase64: string,
+  mimeType = 'audio/webm'
+): Promise<string> {
+  const betaAi = getGenAI('v1beta');
+  const defaultAi = getGenAI();
+  if (!betaAi || !defaultAi) {
+    throw new Error('GEMINI_API_KEY is not configured. Add it in Settings > Secrets.');
+  }
+  const cleanData = audioBase64.replace(/^data:[^;]+;base64,/, '').trim();
+  if (!cleanData) return '';
+
+  const contents = {
+    parts: [
+      {
+        inlineData: {
+          mimeType,
+          data: cleanData,
+        },
+      },
+      { text: 'Transcribe the spoken customer request accurately without commentary.' },
+    ],
+  };
+
+  const candidates: { client: GoogleGenAI; model: string }[] = [
+    { client: betaAi, model: 'gemini-3.5-transcribe' },
+    { client: defaultAi, model: 'gemini-4-hydrogen' },
+  ];
+
+  let lastErr: unknown = null;
+  for (const cand of candidates) {
+    try {
+      const response = await cand.client.models.generateContent({
+        model: cand.model,
+        contents,
+        config: {
+          abortSignal: AbortSignal.timeout(12000),
+        },
+      });
+      return (response.text || '').trim();
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw new Error(extractReadableApiError(lastErr, 'Could not transcribe voice audio.'));
+}
+
 export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierAgentDeps): void {
   const wss = new WebSocketServer({ server: httpServer, path: '/api/voice-agent' });
 
-  wss.on('connection', async (clientWs) => {
-    const ai = getGenAI();
-    if (!ai) {
+  wss.on('connection', async (clientWs, req) => {
+    // Live API (gemini-3.8-live) requires v1beta on @google/genai >= 3.x
+    const liveAi = getGenAI('v1beta');
+    if (!liveAi) {
       clientWs.send(
         JSON.stringify({
           error: 'GEMINI_API_KEY is not configured. Please check your key in Settings > Secrets.',
@@ -632,7 +820,17 @@ export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierA
       return;
     }
 
-    let session: Awaited<ReturnType<typeof ai.live.connect>> | null = null;
+    let currentRoute = '/';
+    let currency = 'USD';
+    try {
+      const parsedUrl = new URL(req.url || '/api/voice-agent', 'http://localhost');
+      currentRoute = parsedUrl.searchParams.get('route') || '/';
+      currency = parsedUrl.searchParams.get('currency') === 'PKR' ? 'PKR' : 'USD';
+    } catch {
+      // keep defaults
+    }
+
+    let session: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
     let closed = false;
 
     const sendSafe = (payload: Record<string, unknown>) => {
@@ -642,43 +840,23 @@ export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierA
     };
 
     try {
-      session = await ai.live.connect({
+      session = await liveAi.live.connect({
         model: 'gemini-3.8-live',
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: 'Aoede' },
+              prebuiltVoiceConfig: { voiceName: 'Zephyr' },
             },
           },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
           tools: [{ functionDeclarations: ATELIER_TOOL_DECLARATIONS }],
           systemInstruction: buildSystemInstruction(
-            'You are currently on a live voice call with the customer. Speak naturally, warmly, and casually like a caring, knowledgeable boutique stylist in Karachi — use natural contractions ("I\'d", "we\'ve", "let\'s"), a calm relaxed rhythm, and short spoken sentences without bullet points or robotic lists. You can navigate pages, look up products, customize Runway looks, add items to the bag, check order status, and open checkout directly while speaking.'
+            `Active page: ${currentRoute} | Currency: ${currency}. You are currently on a live voice call with the customer. Speak naturally, warmly, and conversationally like a caring, knowledgeable boutique stylist in Karachi — use natural contractions ("I'd", "we've", "let's"), a calm relaxed rhythm, and concise spoken sentences without bullet points or robotic lists. You can navigate pages, look up products, customize Runway looks, add IN-STOCK items to the bag, check order status, and open checkout directly while speaking.`
           ),
         },
         callbacks: {
-          onopen: () => {
-            sendSafe({ ready: true });
-            try {
-              session?.sendClientContent({
-                turns: [
-                  {
-                    role: 'user',
-                    parts: [
-                      {
-                        text: 'A shopper just connected to your live phone line. Greet them warmly in one friendly, human-sounding sentence as Maison HA Karachi stylist and ask what leather piece or custom look they would love to explore today.',
-                      },
-                    ],
-                  },
-                ],
-                turnComplete: true,
-              });
-            } catch {
-              // ignore greeting errors
-            }
-          },
           onmessage: (message: LiveServerMessage) => {
             const content = message.serverContent;
             if (content?.inputTranscription?.text) {
@@ -694,6 +872,9 @@ export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierA
               if (part.inlineData?.data) {
                 sendSafe({ audio: part.inlineData.data });
               }
+            }
+            if (content?.turnComplete) {
+              sendSafe({ turnComplete: true });
             }
             if (message.toolCall?.functionCalls && session) {
               const responses = message.toolCall.functionCalls.map((call) => {
@@ -711,11 +892,15 @@ export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierA
                   response: exec.result,
                 };
               });
-              session.sendToolResponse({ functionResponses: responses });
+              try {
+                session.sendToolResponse({ functionResponses: responses });
+              } catch {
+                // ignore closed session tool response
+              }
             }
           },
           onerror: (err) => {
-            sendSafe({ error: err?.message || 'Live voice session interrupted.' });
+            sendSafe({ error: extractReadableApiError(err, 'Live voice session interrupted.') });
           },
           onclose: () => {
             if (!closed) {
@@ -724,9 +909,36 @@ export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierA
           },
         },
       });
+
+      if (closed) {
+        try {
+          session.close();
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      sendSafe({ ready: true });
+      try {
+        session.sendClientContent({
+          turns: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: 'Greet the shopper warmly in one brief, natural-sounding sentence as Maison HA Karachi stylist and ask what leather piece or custom look they would like to explore today.',
+                },
+              ],
+            },
+          ],
+          turnComplete: true,
+        });
+      } catch {
+        // ignore initial greeting errors
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to connect to live voice stylist.';
-      sendSafe({ error: msg });
+      sendSafe({ error: extractReadableApiError(err, 'Unable to connect to live voice stylist.') });
       clientWs.close();
       return;
     }
@@ -743,12 +955,13 @@ export function attachVoiceAgentWebSocket(httpServer: HttpServer, deps: AtelierA
             audio: { data: msg.audio, mimeType: 'audio/pcm;rate=16000' },
           });
         } else if (msg.text) {
-          session.sendRealtimeInput({
-            text: msg.text,
+          session.sendClientContent({
+            turns: [{ role: 'user', parts: [{ text: msg.text }] }],
+            turnComplete: true,
           });
         }
       } catch {
-        // ignore malformed frames
+        // ignore malformed frames or closed session
       }
     });
 
@@ -789,25 +1002,46 @@ function pcm24kToWavBuffer(pcmBuffer: Buffer): Buffer {
 }
 
 export async function synthesizeHumanSpeech(text: string): Promise<Buffer | null> {
-  const ai = getGenAI();
-  if (!ai) return null;
+  // Generate Speech (gemini-3.8-flash-lite-tts) requires v1beta when using speechConfig/speechMetadata
+  const ttsAi = getGenAI('v1beta');
+  if (!ttsAi) return null;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-3.8-flash-lite-tts',
-    contents: [{ parts: [{ text: text.slice(0, 500) }] }],
-    config: {
-      responseModalities: [Modality.AUDIO],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: { voiceName: 'Aoede' },
+  try {
+    const response = await ttsAi.models.generateContent({
+      model: 'gemini-3.8-flash-lite-tts',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: text.slice(0, 500),
+              speechMetadata: {
+                style: 'Warm, natural, gracious luxury boutique stylist speaking clearly and conversationally',
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: [Modality.AUDIO],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Kore' },
+          },
         },
       },
-    },
-  });
+    });
 
-  const data = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  if (!data) return null;
-  const pcmBuf = Buffer.from(data, 'base64');
-  return pcm24kToWavBuffer(pcmBuf);
+    const inlineData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    const data = inlineData?.data;
+    if (!data) return null;
+    const buf = Buffer.from(data, 'base64');
+    // Unary gemini-3.8-flash-lite-tts returns a complete RIFF WAV file; only wrap if raw PCM
+    if (buf.length >= 4 && buf.subarray(0, 4).toString('ascii') === 'RIFF') {
+      return buf;
+    }
+    return pcm24kToWavBuffer(buf);
+  } catch (err) {
+    throw new Error(extractReadableApiError(err, 'Unable to synthesize speech.'));
+  }
 }
-

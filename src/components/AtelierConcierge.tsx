@@ -65,6 +65,15 @@ interface AtelierConciergeProps {
   onExecuteAction: (action: ClientAgentAction) => string | null;
 }
 
+function createAudioContextWithRate(sampleRate: number): AudioContext {
+  const AudioCtxCtor = window.AudioContext;
+  try {
+    return new AudioCtxCtor({ sampleRate });
+  } catch {
+    return new AudioCtxCtor();
+  }
+}
+
 function resampleFloat32(
   input: Float32Array,
   fromSampleRate: number,
@@ -103,13 +112,14 @@ function floatTo16BitPcmBase64(float32: Float32Array): string {
 
 function base64PcmToFloat32(base64: string): Float32Array {
   const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
+  const sampleCount = Math.floor(binary.length / 2);
+  const bytes = new Uint8Array(sampleCount * 2);
+  for (let i = 0; i < bytes.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
-  const int16 = new Int16Array(bytes.buffer);
-  const float32 = new Float32Array(int16.length);
-  for (let i = 0; i < int16.length; i++) {
+  const int16 = new Int16Array(bytes.buffer, 0, sampleCount);
+  const float32 = new Float32Array(sampleCount);
+  for (let i = 0; i < sampleCount; i++) {
     float32[i] = int16[i] / 32768;
   }
   return float32;
@@ -150,10 +160,14 @@ export function AtelierConcierge({
   });
   const [callState, setCallState] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
   const [callSeconds, setCallSeconds] = useState(0);
+  const [hasMic, setHasMic] = useState(true);
+  const [micNotice, setMicNotice] = useState('');
   const [muted, setMuted] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const [micLevel, setMicLevel] = useState(0);
+  const [recordingTurn, setRecordingTurn] = useState(false);
+  const [transcribingTurn, setTranscribingTurn] = useState(false);
   const [captions, setCaptions] = useState<{ who: 'You' | 'Atelier AI' | 'Action'; text: string }[]>(
     []
   );
@@ -170,12 +184,15 @@ export function AtelierConcierge({
   const nextStartTimeRef = useRef(0);
   const activeAudioNodesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const voiceLoopHistoryRef = useRef<{ role: 'user' | 'model'; text: string }[]>([]);
   const callActiveRef = useRef(false);
+  const liveReadyRef = useRef(false);
   const isPlayingTtsRef = useRef(false);
   const mutedRef = useRef(false);
   const callTimerRef = useRef<number | null>(null);
+  const connectTimeoutRef = useRef<number | null>(null);
   const onActionRef = useRef(onExecuteAction);
 
   useEffect(() => {
@@ -228,12 +245,30 @@ export function AtelierConcierge({
     }
   };
 
-  const stopVoiceCall = () => {
+  const stopVoiceCall = (nextState: 'idle' | 'error' = 'idle') => {
     callActiveRef.current = false;
+    liveReadyRef.current = false;
+    if (connectTimeoutRef.current) {
+      window.clearTimeout(connectTimeoutRef.current);
+      connectTimeoutRef.current = null;
+    }
     if (callTimerRef.current) {
       window.clearInterval(callTimerRef.current);
       callTimerRef.current = null;
     }
+    if (mediaRecorderRef.current) {
+      try {
+        if (mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      } catch {
+        // ignore
+      }
+      mediaRecorderRef.current = null;
+    }
+    setRecordingTurn(false);
+    setTranscribingTurn(false);
+
     if (recognitionRef.current) {
       try {
         recognitionRef.current.onend = null;
@@ -290,18 +325,25 @@ export function AtelierConcierge({
       outputCtxRef.current = null;
     }
 
-    if (wsRef.current) {
+    const activeWs = wsRef.current;
+    wsRef.current = null;
+    if (activeWs) {
       try {
-        wsRef.current.close();
+        activeWs.onopen = null;
+        activeWs.onmessage = null;
+        activeWs.onerror = null;
+        activeWs.onclose = null;
+        activeWs.close();
       } catch {
         // ignore
       }
-      wsRef.current = null;
     }
 
     setMicLevel(0);
+    setHasMic(true);
+    setMicNotice('');
     setAgentSpeaking(false);
-    setCallState('idle');
+    setCallState(nextState);
   };
 
   useEffect(() => {
@@ -314,8 +356,13 @@ export function AtelierConcierge({
   const schedulePcmAudio = (base64Audio: string, sourceRate = 24000) => {
     const outCtx = outputCtxRef.current;
     if (!outCtx) return;
+    if (outCtx.state === 'suspended') {
+      outCtx.resume().catch(() => {});
+    }
 
     const floatData = base64PcmToFloat32(base64Audio);
+    if (floatData.length === 0) return;
+
     const buffer = outCtx.createBuffer(1, floatData.length, sourceRate);
     buffer.getChannelData(0).set(floatData);
 
@@ -469,7 +516,76 @@ export function AtelierConcierge({
     }
   };
 
-  const attachMicVisualizer = (inputCtx: AudioContext, stream: MediaStream, onPcm16k?: (b64: string) => void) => {
+  const toggleRecordedTurn = async () => {
+    if (!callActiveRef.current || !streamRef.current) return;
+
+    if (recordingTurn && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecordingTurn(false);
+      return;
+    }
+
+    if (typeof MediaRecorder === 'undefined') return;
+
+    try {
+      stopTtsPlayback();
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : '';
+      const recorder = mimeType
+        ? new MediaRecorder(streamRef.current, { mimeType })
+        : new MediaRecorder(streamRef.current);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        if (!callActiveRef.current || chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        setTranscribingTurn(true);
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Failed to read recorded audio.'));
+            reader.readAsDataURL(blob);
+          });
+          const trRes = await fetch('/api/assistant/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audioBase64: base64,
+              mimeType: (recorder.mimeType || 'audio/webm').split(';')[0],
+            }),
+          });
+          const trJson = (await trRes.json()) as { transcript?: string; error?: string };
+          if (trRes.ok && trJson.transcript?.trim()) {
+            await handleSpeechTurn(trJson.transcript.trim());
+          } else if (!trRes.ok && trJson.error) {
+            setVoiceError(trJson.error);
+          }
+        } catch {
+          setVoiceError('Could not process voice recording.');
+        } finally {
+          setTranscribingTurn(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingTurn(true);
+    } catch {
+      setVoiceError('Microphone recording is unavailable in this browser.');
+    }
+  };
+
+  const attachMicVisualizer = (
+    inputCtx: AudioContext,
+    stream: MediaStream,
+    onPcm16k?: (b64: string) => void
+  ) => {
     const source = inputCtx.createMediaStreamSource(stream);
     const processor = inputCtx.createScriptProcessor(4096, 1, 1);
     const zeroGain = inputCtx.createGain();
@@ -499,7 +615,10 @@ export function AtelierConcierge({
     zeroGain.connect(inputCtx.destination);
   };
 
-  const startElevenLabsTurnCall = async (inputCtx: AudioContext, stream: MediaStream) => {
+  const startElevenLabsTurnCall = async (
+    inputCtx: AudioContext | null,
+    stream: MediaStream | null
+  ) => {
     callActiveRef.current = true;
     voiceLoopHistoryRef.current = [];
     setCallState('live');
@@ -509,12 +628,17 @@ export function AtelierConcierge({
       }, 1000);
     }
 
-    attachMicVisualizer(inputCtx, stream);
+    if (inputCtx && stream) {
+      attachMicVisualizer(inputCtx, stream);
+    }
 
     const SpeechRecCtor =
-      (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike })
-        .webkitSpeechRecognition;
+      stream
+        ? (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike })
+            .SpeechRecognition ||
+          (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike })
+            .webkitSpeechRecognition
+        : undefined;
 
     const greeting =
       'Hello, welcome to Maison HA Karachi. I would love to help you style a custom leather look or pick out a piece today—what catches your eye?';
@@ -523,12 +647,23 @@ export function AtelierConcierge({
 
     if (!callActiveRef.current) return;
 
+    if (!stream) {
+      setCaptions((prev) => [
+        ...prev,
+        {
+          who: 'Action',
+          text: 'Speaker + Type mode active — type your reply below and the stylist will speak back.',
+        },
+      ]);
+      return;
+    }
+
     if (!SpeechRecCtor) {
       setCaptions((prev) => [
         ...prev,
         {
           who: 'Action',
-          text: 'Your browser has no Web Speech input — type cues below and listen to spoken replies.',
+          text: 'Use "Tap to Speak" below or type cues — replies play in human voice.',
         },
       ]);
       return;
@@ -552,12 +687,20 @@ export function AtelierConcierge({
           }
         }
       };
-      rec.onerror = () => {
-        // tolerate silent timeouts cleanly
+      rec.onerror = (ev) => {
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          setCaptions((prev) => [
+            ...prev.slice(-7),
+            {
+              who: 'Action',
+              text: 'Continuous voice recognition unavailable — use "Tap to Speak" below.',
+            },
+          ]);
+        }
       };
       rec.onend = () => {
         if (callActiveRef.current) {
-          window.setTimeout(startRec, 180);
+          window.setTimeout(startRec, 240);
         }
       };
       recognitionRef.current = rec;
@@ -571,30 +714,83 @@ export function AtelierConcierge({
     startRec();
   };
 
-  const startVoiceCall = async () => {
-    if (callState === 'connecting' || callState === 'live') return;
-    setVoiceError('');
-    setCallSeconds(0);
-    setMuted(false);
-    mutedRef.current = false;
-    setCaptions([]);
-    setCallState('connecting');
-
+  const tryAcquireMicStream = async (): Promise<{
+    stream: MediaStream | null;
+    notice: string;
+  }> => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      return {
+        stream: null,
+        notice: 'Microphone unavailable in this browser — connected in Speaker + Type mode.',
+      };
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const s = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
           echoCancellation: true,
           noiseSuppression: true,
         },
       });
-      streamRef.current = stream;
+      return { stream: s, notice: '' };
+    } catch {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+        return { stream: s, notice: '' };
+      } catch (err) {
+        const name = err instanceof DOMException ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          return {
+            stream: null,
+            notice:
+              'Microphone permission not granted — connected in Speaker + Type mode. Allow mic anytime or type below.',
+          };
+        }
+        return {
+          stream: null,
+          notice:
+            'No microphone detected — connected in Speaker + Type mode. Hear the stylist live and type below.',
+        };
+      }
+    }
+  };
 
-      const AudioCtxCtor = window.AudioContext;
-      const inputCtx = new AudioCtxCtor();
-      const outputCtx = new AudioCtxCtor();
-      await inputCtx.resume();
+  const startVoiceCall = async () => {
+    if (callState === 'connecting' || callState === 'live') return;
+    setVoiceError('');
+    setMicNotice('');
+    setCallSeconds(0);
+    setMuted(false);
+    mutedRef.current = false;
+    setCaptions([]);
+    setCallState('connecting');
+    callActiveRef.current = true;
+    liveReadyRef.current = false;
+
+    try {
+      const { stream, notice } = await tryAcquireMicStream();
+      if (!callActiveRef.current) {
+        if (stream) {
+          for (const track of stream.getTracks()) track.stop();
+        }
+        return;
+      }
+
+      streamRef.current = stream;
+      setHasMic(Boolean(stream));
+      setMicNotice(notice);
+
+      const inputCtx = stream ? createAudioContextWithRate(16000) : null;
+      const outputCtx = createAudioContextWithRate(24000);
+      if (inputCtx) {
+        await inputCtx.resume();
+      }
       await outputCtx.resume();
+      if (!callActiveRef.current) {
+        inputCtx?.close().catch(() => {});
+        outputCtx.close().catch(() => {});
+        return;
+      }
       inputCtxRef.current = inputCtx;
       outputCtxRef.current = outputCtx;
       nextStartTimeRef.current = outputCtx.currentTime;
@@ -605,7 +801,6 @@ export function AtelierConcierge({
           const sessionRes = await fetch('/api/elevenlabs/session');
           const sessionJson = (await sessionRes.json()) as { signedUrl?: string; error?: string };
           if (sessionRes.ok && sessionJson.signedUrl) {
-            callActiveRef.current = true;
             const ws = new WebSocket(sessionJson.signedUrl);
             wsRef.current = ws;
 
@@ -616,11 +811,13 @@ export function AtelierConcierge({
                   setCallSeconds((s) => s + 1);
                 }, 1000);
               }
-              attachMicVisualizer(inputCtx, stream, (b64) => {
-                if (ws.readyState === WebSocket.OPEN) {
-                  ws.send(JSON.stringify({ user_audio_chunk: b64 }));
-                }
-              });
+              if (inputCtx && stream) {
+                attachMicVisualizer(inputCtx, stream, (b64) => {
+                  if (ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ user_audio_chunk: b64 }));
+                  }
+                });
+              }
             };
 
             ws.onmessage = (event) => {
@@ -652,34 +849,42 @@ export function AtelierConcierge({
 
             ws.onerror = () => {
               setVoiceError('ElevenLabs call interrupted.');
-              stopVoiceCall();
-              setCallState('error');
+              stopVoiceCall('error');
             };
 
             ws.onclose = () => {
-              if (wsRef.current) stopVoiceCall();
+              if (wsRef.current === ws) stopVoiceCall('idle');
             };
             return;
           }
         }
 
-        // Expressive ElevenLabs TTS + Store Tool Loop (works with API key or built-in Aoede voice fallback)
+        // Expressive Voice + Store Tool Loop (ElevenLabs TTS if key configured, else Gemini Kore natural voice)
         await startElevenLabsTurnCall(inputCtx, stream);
         return;
       }
 
       // GEMINI LIVE HD FULL-DUPLEX VOICE MODE
-      callActiveRef.current = true;
       const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${wsProto}//${window.location.host}/api/voice-agent`);
+      const wsUrl = `${wsProto}//${window.location.host}/api/voice-agent?route=${encodeURIComponent(currentRoute)}&currency=${currency}`;
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
+      connectTimeoutRef.current = window.setTimeout(() => {
+        if (callActiveRef.current && wsRef.current === ws && !liveReadyRef.current) {
+          setVoiceError('Voice line timed out connecting. Please try again.');
+          stopVoiceCall('error');
+        }
+      }, 12000);
+
       ws.onopen = () => {
-        attachMicVisualizer(inputCtx, stream, (b64) => {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ audio: b64 }));
-          }
-        });
+        if (inputCtx && stream) {
+          attachMicVisualizer(inputCtx, stream, (b64) => {
+            if (ws.readyState === WebSocket.OPEN && liveReadyRef.current) {
+              ws.send(JSON.stringify({ audio: b64 }));
+            }
+          });
+        }
       };
 
       ws.onmessage = (event) => {
@@ -696,6 +901,11 @@ export function AtelierConcierge({
           };
 
           if (msg.ready) {
+            liveReadyRef.current = true;
+            if (connectTimeoutRef.current) {
+              window.clearTimeout(connectTimeoutRef.current);
+              connectTimeoutRef.current = null;
+            }
             setCallState('live');
             if (!callTimerRef.current) {
               callTimerRef.current = window.setInterval(() => {
@@ -729,11 +939,10 @@ export function AtelierConcierge({
           }
           if (msg.error) {
             setVoiceError(msg.error);
-            stopVoiceCall();
-            setCallState('error');
+            stopVoiceCall('error');
           }
           if (msg.closed) {
-            stopVoiceCall();
+            stopVoiceCall('idle');
           }
         } catch {
           // ignore invalid frame
@@ -742,13 +951,12 @@ export function AtelierConcierge({
 
       ws.onerror = () => {
         setVoiceError('Voice call connection interrupted.');
-        stopVoiceCall();
-        setCallState('error');
+        stopVoiceCall('error');
       };
 
       ws.onclose = () => {
-        if (wsRef.current) {
-          stopVoiceCall();
+        if (wsRef.current === ws) {
+          stopVoiceCall('idle');
         }
       };
     } catch (err) {
@@ -757,8 +965,7 @@ export function AtelierConcierge({
           ? err.message
           : 'Microphone access is required for live voice calling.';
       setVoiceError(msg);
-      stopVoiceCall();
-      setCallState('error');
+      stopVoiceCall('error');
     }
   };
 
@@ -796,16 +1003,26 @@ export function AtelierConcierge({
     setSending(true);
 
     try {
-      const res = await fetch('/api/assistant/chat', {
+      const payload = JSON.stringify({
+        messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+        currentRoute,
+        currency,
+        bagSummary,
+      });
+
+      let res = await fetch('/api/assistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
-          currentRoute,
-          currency,
-          bagSummary,
-        }),
+        body: payload,
       });
+      if ((res.status === 502 || res.status === 503) && !res.ok) {
+        await new Promise((r) => setTimeout(r, 900));
+        res = await fetch('/api/assistant/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+        });
+      }
       const data = await res.json();
       if (!res.ok) {
         setMessages((prev) => [
@@ -859,10 +1076,18 @@ export function AtelierConcierge({
             type="button"
             onClick={() => onOpenMode('voice')}
             aria-label="Start live voice call with HA Leather Craft agent"
-            className="inline-flex h-12 items-center gap-2 border border-[#151413] bg-white px-4 text-[12px] font-medium text-[#151413] shadow-lg transition-transform hover:-translate-y-0.5"
+            className={`inline-flex h-12 items-center gap-2 border px-4 text-[12px] font-medium shadow-lg transition-transform hover:-translate-y-0.5 ${
+              callState === 'live'
+                ? 'border-[#2a110e] bg-[#2a110e] text-white'
+                : 'border-[#151413] bg-white text-[#151413]'
+            }`}
           >
-            <PhoneCall className="h-4 w-4 text-[#2a110e]" />
-            <span className="hidden sm:inline">Live Voice Agent</span>
+            <PhoneCall
+              className={`h-4 w-4 ${callState === 'live' ? 'animate-pulse text-white' : 'text-[#2a110e]'}`}
+            />
+            <span className={callState === 'live' ? 'inline' : 'hidden sm:inline'}>
+              {callState === 'live' ? `Live Call · ${formatCallDuration(callSeconds)}` : 'Live Voice Agent'}
+            </span>
           </button>
 
           <button
@@ -946,7 +1171,7 @@ export function AtelierConcierge({
                     className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[88%] px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                      className={`max-w-[88%] whitespace-pre-line px-3.5 py-2.5 text-[13px] leading-relaxed ${
                         msg.role === 'user'
                           ? 'bg-[#151413] text-white'
                           : 'border border-[#e8e4dc] bg-[#faf8f5] text-[#151413]'
@@ -1059,7 +1284,7 @@ export function AtelierConcierge({
                         : 'text-[#66625c] hover:text-[#151413]'
                     }`}
                   >
-                    ElevenLabs Voice
+                    ElevenLabs / Turn Voice
                   </button>
                 </div>
 
@@ -1092,12 +1317,12 @@ export function AtelierConcierge({
                 </h3>
                 <p className="mt-1 text-[11px] text-[#66625c]">
                   {callState === 'live'
-                    ? `${voiceEngine === 'elevenlabs' ? 'ElevenLabs Human Voice' : 'HD Aoede Stylist'} · ${formatCallDuration(callSeconds)}`
+                    ? `${voiceEngine === 'elevenlabs' ? 'Expressive Human Voice' : 'HD Zephyr Live Stylist'} · ${formatCallDuration(callSeconds)}`
                     : 'Ask about any piece, customize Runway looks, or track orders hands-free.'}
                 </p>
 
                 {/* Subtle Live Mic Meter */}
-                {callState === 'live' && (
+                {callState === 'live' && hasMic && (
                   <div className="mt-2.5 flex h-4 items-center justify-center gap-1">
                     {Array.from({ length: 9 }).map((_, idx) => {
                       const height = Math.max(
@@ -1115,13 +1340,19 @@ export function AtelierConcierge({
                   </div>
                 )}
 
+                {micNotice && (
+                  <p className="mt-2 text-[11px] text-[#66625c]">
+                    {micNotice}
+                  </p>
+                )}
+
                 {voiceError && (
                   <p role="alert" className="mt-2.5 text-[11px] text-[#2a110e]">
                     {voiceError}
                   </p>
                 )}
 
-                <div className="mt-3.5 flex items-center gap-2.5">
+                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
                   {callState === 'idle' || callState === 'error' ? (
                     <button
                       type="button"
@@ -1133,18 +1364,49 @@ export function AtelierConcierge({
                     </button>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => setMuted((m) => !m)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#dedad2] bg-white px-4 text-[12px] font-medium text-[#151413] hover:border-[#151413]"
-                      >
-                        {muted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                        <span>{muted ? 'Unmute' : 'Mute'}</span>
-                      </button>
+                      {hasMic ? (
+                        <button
+                          type="button"
+                          onClick={() => setMuted((m) => !m)}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#dedad2] bg-white px-4 text-[12px] font-medium text-[#151413] hover:border-[#151413]"
+                        >
+                          {muted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                          <span>{muted ? 'Unmute' : 'Mute'}</span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#dedad2] bg-white px-3.5 text-[11px] font-medium text-[#66625c]">
+                          <MicOff className="h-3.5 w-3.5" />
+                          <span>Speaker + Type</span>
+                        </span>
+                      )}
+
+                      {hasMic &&
+                        voiceEngine === 'elevenlabs' &&
+                        !voiceConfig.elevenLabsAgentConfigured && (
+                          <button
+                            type="button"
+                            disabled={transcribingTurn}
+                            onClick={toggleRecordedTurn}
+                            className={`inline-flex min-h-[40px] items-center gap-1.5 border px-3.5 text-[12px] font-medium transition-colors ${
+                              recordingTurn
+                                ? 'border-[#7a1e1e] bg-[#7a1e1e] text-white'
+                                : 'border-[#151413] bg-white text-[#151413] hover:bg-[#f4f1ec]'
+                            }`}
+                          >
+                            <Mic className="h-3.5 w-3.5" />
+                            <span>
+                              {transcribingTurn
+                                ? 'Listening...'
+                                : recordingTurn
+                                  ? 'Send Voice'
+                                  : 'Tap to Speak'}
+                            </span>
+                          </button>
+                        )}
 
                       <button
                         type="button"
-                        onClick={stopVoiceCall}
+                        onClick={() => stopVoiceCall('idle')}
                         className="inline-flex min-h-[40px] items-center gap-1.5 bg-[#2a110e] px-4 text-[12px] font-medium text-white hover:bg-[#151413]"
                       >
                         <PhoneOff className="h-3.5 w-3.5" />
@@ -1190,7 +1452,9 @@ export function AtelierConcierge({
                   onChange={(e) => setCallNoteInput(e.target.value)}
                   placeholder={
                     callState === 'live'
-                      ? 'Speak or type a message / order code...'
+                      ? hasMic
+                        ? 'Speak or type a message / order code...'
+                        : 'Type your message or order code (stylist replies in voice)...'
                       : 'Start call to speak or type cues'
                   }
                   className="h-9 flex-1 border border-[#d4cfc7] bg-[#faf8f5] px-3 text-[12px] disabled:opacity-60"

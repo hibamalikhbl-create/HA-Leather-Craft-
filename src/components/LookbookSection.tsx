@@ -387,10 +387,13 @@ export function LookbookSection({
                     <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                       <button
                         type="button"
+                        disabled={featuredProducts.every((p) => Boolean(p.soldOut))}
                         onClick={() => handleAddCompleteProject(project, featuredProducts)}
-                        className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 bg-[#151413] px-5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-[#2a110e]"
+                        className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 bg-[#151413] px-5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-[#2a110e] disabled:cursor-not-allowed disabled:bg-[#e8e4dc] disabled:text-[#66625c]"
                       >
-                        {bundleAdded ? (
+                        {featuredProducts.every((p) => Boolean(p.soldOut)) ? (
+                          <span>Sold Out</span>
+                        ) : bundleAdded ? (
                           <>
                             <Check className="h-4 w-4" />
                             <span>Complete Look Added</span>
