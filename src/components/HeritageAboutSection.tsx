@@ -81,20 +81,20 @@ const REVIEWS = [
 export function HeritageAboutSection({ onNavigate }: HeritageAboutSectionProps) {
   return (
     <section id="heritage" className="border-b border-[#dedad2] bg-white">
-      {/* Part 1: About HA Leather Craft + Founder Humair Asif */}
+      {/* Part 1: About HA Leather Craft + Founder Humaira Asif */}
       <div className="mx-auto max-w-[1440px] px-6 py-20 lg:px-12 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div className="relative">
             <div className="overflow-hidden border border-[#dedad2] bg-[#faf8f5]">
               <img
                 src="/assets/ha/founder-asif.png"
-                alt="Humair Asif — Founder, HA Leather Craft"
+                alt="Humaira Asif — Founder, HA Leather Craft"
                 className="aspect-[3/4] w-full object-cover object-top"
               />
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-[#e8e4dc] pt-3 text-[12px]">
               <span className="font-medium text-[#151413]">
-                Humair Asif — Founder, HA Leather Craft
+                Humaira Asif — Founder, HA Leather Craft
               </span>
               <span className="text-[#66625c]">Est. 2010 · Karachi, Pakistan</span>
             </div>
