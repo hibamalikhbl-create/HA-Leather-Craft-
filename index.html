@@ -75,6 +75,27 @@
     />
   </head>
   <body>
+    <!--
+      Netlify detects this static form at build time. After a successful order the
+      checkout posts the same fields, url-encoded, to /. Do not remove it: a
+      React-only form is invisible to Netlify Forms.
+    -->
+    <form name="order" method="POST" action="/" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="order" />
+      <input type="hidden" name="subject" value="New HA Leather Craft order" />
+      <p hidden>
+        <label>Do not fill this out if you are human: <input name="bot-field" /></label>
+      </p>
+      <input type="text" name="order-number" />
+      <input type="text" name="customer-name" />
+      <input type="tel" name="phone" />
+      <input type="email" name="email" />
+      <textarea name="address"></textarea>
+      <textarea name="items"></textarea>
+      <input type="text" name="total" />
+      <input type="text" name="payment-method" />
+      <input type="text" name="order-time" />
+    </form>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
