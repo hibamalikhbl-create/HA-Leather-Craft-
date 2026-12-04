@@ -1,10 +1,12 @@
 import {
   ArrowRight,
   Award,
+  Calendar,
   Check,
   ExternalLink,
   Globe,
   Instagram,
+  MapPin,
   MessageSquare,
   PhoneCall,
   Pin,
@@ -261,6 +263,47 @@ export function HomeHero({
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Upcoming exhibition — compact strip just below the hero */}
+      <section aria-label="Upcoming Exhibition" className="border-b border-[#1c0b09] bg-[#2a110e] text-white">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 lg:px-12 lg:py-6">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#e6d5b8]">
+              Upcoming Exhibition
+            </p>
+            <h2 className="mt-1 font-display text-[26px] leading-tight text-white sm:text-[32px]">
+              MERA Brand Pakistan 2027
+            </h2>
+            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-white/80 sm:text-[14px]">
+              We are proud to participate in MERA Brand Pakistan 2027 this January. Visit our stall
+              to see our hand-stitched leather in person.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-[#e6d5b8]">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                Pakistan
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                January 2027
+              </span>
+            </div>
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/about');
+              }}
+              className="text-[12px] font-medium text-[#e6d5b8] underline underline-offset-4 transition-colors hover:text-white"
+            >
+              Our heritage
+            </a>
           </div>
         </div>
       </section>
