@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatMoney, PKR_PER_USD } from '../data/catalog.ts';
+import { submitNetlifyOrderForm, whatsAppOrderUrl } from '../orderAlerts.ts';
 import type { CartItem, Currency, OrderRecord, PaymentMethod, ShippingDetails } from '../types.ts';
 
 interface CheckoutModalProps {
@@ -144,6 +145,7 @@ export function CheckoutModal({
       setConfirmedOrder(orderData.order);
       setStep('confirmed');
       onOrderComplete(orderData.order);
+      void submitNetlifyOrderForm(orderData.order);
     } catch {
       setError('Network error while securing your order. Please try again.');
     } finally {
@@ -591,7 +593,16 @@ export function CheckoutModal({
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <div className="mt-6 flex flex-col items-center gap-3">
+                <a
+                  href={whatsAppOrderUrl(confirmedOrder)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[48px] w-full max-w-lg items-center justify-center bg-[#151413] px-6 text-[12px] font-medium text-white hover:bg-[#2a110e]"
+                >
+                  Send order on WhatsApp
+                </a>
+                <div className="flex w-full max-w-lg flex-col justify-center gap-3 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => {
@@ -611,6 +622,7 @@ export function CheckoutModal({
                 >
                   Continue Exploring
                 </button>
+                </div>
               </div>
             </div>
           )
