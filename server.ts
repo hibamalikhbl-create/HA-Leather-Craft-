@@ -4,22 +4,17 @@ import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import dotenv from 'dotenv';
-import { PKR_PER_USD, PRODUCT_MAP } from './src/data/catalog.ts';
+import { PRODUCT_MAP } from './src/data/catalog.ts';
 import {
   attachVoiceAgentWebSocket,
   runAtelierChat,
   synthesizeHumanSpeech,
   transcribeUserAudio,
 } from './src/server/atelierAgent.ts';
-import type {
-  CartItem,
-  Currency,
-  CustomLookSelection,
-  OrderRecord,
-  OrderTrackingEvent,
-  PaymentMethod,
-  ShippingDetails,
-} from './src/types.ts';
+import { checkoutTokenSecret, createPaymentAuthorization, sampleOrder } from './src/server/checkoutCore.ts';
+import { advanceStoredOrder, commitNewOrder, getStoredOrder, type OrderStore } from './src/server/orderHttp.ts';
+import { notifyConfigFromEnv } from './src/server/orderNotify.ts';
+import type { CustomLookSelection, OrderRecord } from './src/types.ts';
 
 dotenv.config();
 
@@ -30,16 +25,6 @@ const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 
 if (!STORE_PATH.startsWith(DATA_DIR + path.sep)) {
   throw new Error('Invalid store path configuration.');
-}
-
-interface PaymentIntentRecord {
-  token: string;
-  method: PaymentMethod;
-  brand?: string;
-  last4?: string;
-  reference: string;
-  status: 'authorized' | 'cod_pending';
-  createdAt: number;
 }
 
 interface InquiryRecord {
@@ -57,157 +42,11 @@ interface StoreData {
   inquiries: InquiryRecord[];
 }
 
-const paymentIntents = new Map<string, PaymentIntentRecord>();
-
-function buildTrackingEvents(
-  status: OrderRecord['status'],
-  city: string,
-  country: string,
-  createdIso: string
-): OrderTrackingEvent[] {
-  const stageIndex =
-    status === 'confirmed'
-      ? 0
-      : status === 'crafting'
-        ? 1
-        : status === 'quality_check'
-          ? 2
-          : status === 'dispatched'
-            ? 3
-            : 4;
-
-  const createdDate = new Date(createdIso);
-  const fmt = (offsetHours: number) => {
-    const d = new Date(createdDate.getTime() + offsetHours * 3600 * 1000);
-    return d.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const stages = [
-    {
-      stage: 1,
-      title: 'Order Confirmed & Full-Grain Hide Selected',
-      location: 'Maison HA · Karachi Atelier',
-      detail: 'Order verified and matched to inspected full-grain hide lot.',
-      timestamp: fmt(0),
-    },
-    {
-      stage: 2,
-      title: 'Hand-Cut & Saddle-Stitched',
-      location: 'Master Bench · Karachi, Pakistan',
-      detail: 'Panels cut, skived, and saddle-stitched with waxed linen thread.',
-      timestamp: stageIndex >= 1 ? fmt(14) : 'Scheduled',
-    },
-    {
-      stage: 3,
-      title: 'Edge Burnishing & Monogram Inspection',
-      location: 'Finishing Studio · Karachi',
-      detail: 'Hand-burnished edges, custom engraving check, and gift packaging.',
-      timestamp: stageIndex >= 2 ? fmt(36) : 'Pending',
-    },
-    {
-      stage: 4,
-      title: `Dispatched to ${city}, ${country}`,
-      location: country.toLowerCase() === 'pakistan' ? 'Free Domestic Courier' : 'DHL Express Worldwide',
-      detail: 'Hand-wrapped parcel dispatched with tracked courier waybill.',
-      timestamp: stageIndex >= 3 ? fmt(48) : 'Pending',
-    },
-    {
-      stage: 5,
-      title: 'Delivered',
-      location: `${city}, ${country}`,
-      detail: 'Signed delivery at destination address.',
-      timestamp: stageIndex >= 4 ? fmt(96) : 'Estimated',
-    },
-  ];
-
-  return stages.map((s, idx) => ({
-    ...s,
-    completed: idx <= stageIndex,
-    current: idx === stageIndex,
-  }));
-}
-
 function createSeedStore(): StoreData {
-  const sampleCreated = new Date(Date.now() - 40 * 3600 * 1000).toISOString();
-  const sampleOrder: OrderRecord = {
-    orderNumber: 'HAL-2026-1042',
-    trackingCode: 'DHL-PK-88419204',
-    courier: 'DHL Express Worldwide',
-    status: 'quality_check',
-    createdAt: sampleCreated,
-    estimatedDelivery: '5–9 business days',
-    currency: 'USD',
-    items: [
-      {
-        cartKey: 'sample-8581',
-        productId: '8581',
-        name: 'Croco Tote Bag — Classic Black',
-        category: 'Hand Bags',
-        image: '/assets/ha/8581.webp',
-        option: 'Classic Black',
-        finish: 'Obsidian Black',
-        stitchTone: 'Tonal Match',
-        monogram: 'H.A',
-        quantity: 1,
-        unitPkr: 12000,
-        unitUsd: 43,
-        bundleGroupId: 'look-classic-noir',
-        bundleGroupTitle: 'The Classic Noir Look',
-        discountPercent: 10,
-      },
-      {
-        cartKey: 'sample-blk-red-gift',
-        productId: 'blk-red-gift',
-        name: 'Signature Black Leather Bifold Wallet — Crimson Stripe',
-        category: 'Men Wallets',
-        image: '/assets/ha/wallet-black-red-giftbox.webp',
-        option: 'Slim Bifold',
-        finish: 'Obsidian Black',
-        stitchTone: 'Crimson Contrast',
-        monogram: 'H.A',
-        quantity: 1,
-        unitPkr: 2000,
-        unitUsd: 7,
-        bundleGroupId: 'look-classic-noir',
-        bundleGroupTitle: 'The Classic Noir Look',
-        discountPercent: 10,
-      },
-    ],
-    subtotalPkr: 14000,
-    discountPkr: 1400,
-    shippingPkr: 0,
-    totalPkr: 12600,
-    subtotalUsd: 50,
-    discountUsd: 5,
-    shippingUsd: 0,
-    totalUsd: 45,
-    shipping: {
-      fullName: 'Zainab Mansoor',
-      email: 'zainab@example.com',
-      phone: '+92 304 202 4555',
-      address: '42 Clifton Block 5',
-      city: 'Karachi',
-      country: 'Pakistan',
-      postalCode: '75600',
-    },
-    payment: {
-      method: 'card',
-      brand: 'Visa',
-      last4: '4242',
-      reference: 'AUTH-HA-918204',
-      status: 'authorized',
-    },
-    events: buildTrackingEvents('quality_check', 'Karachi', 'Pakistan', sampleCreated),
-  };
-
+  const sample = sampleOrder();
   return {
     orders: {
-      [sampleOrder.orderNumber]: sampleOrder,
+      [sample.orderNumber]: sample,
     },
     customLooks: [],
     inquiries: [],
@@ -257,32 +96,31 @@ function writeStore(data: StoreData): void {
   fs.renameSync(tempPath, STORE_PATH);
 }
 
-function luhnCheck(digits: string): boolean {
-  let sum = 0;
-  let doubleDigit = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let n = Number(digits[i]);
-    if (doubleDigit) {
-      n *= 2;
-      if (n > 9) n -= 9;
-    }
-    sum += n;
-    doubleDigit = !doubleDigit;
-  }
-  return sum % 10 === 0;
-}
-
-function detectCardBrand(digits: string): string {
-  if (/^4/.test(digits)) return 'Visa';
-  if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
-  if (/^3[47]/.test(digits)) return 'Amex';
-  if (/^(6011|65)/.test(digits)) return 'Discover';
-  return 'Card';
-}
-
 function sanitizeText(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';
   return val.trim().slice(0, maxLen);
+}
+
+function fileOrderStore(): OrderStore {
+  return {
+    async get(orderNumber) {
+      return readStore().orders[orderNumber] ?? null;
+    },
+    async save(order) {
+      const store = readStore();
+      store.orders[order.orderNumber] = order;
+      writeStore(store);
+    },
+  };
+}
+
+function runtimeOrderDeps() {
+  const env = (name: string) => process.env[name];
+  return {
+    tokenSecret: checkoutTokenSecret(env),
+    store: fileOrderStore(),
+    notify: notifyConfigFromEnv(env),
+  };
 }
 
 async function startServer() {
@@ -533,270 +371,58 @@ async function startServer() {
   });
 
   app.post('/api/payments/create-intent', (req, res) => {
-    const method = req.body?.method as PaymentMethod;
-    if (method !== 'card' && method !== 'express' && method !== 'cod') {
-      res.status(400).json({ error: 'Unsupported payment method.' });
+    const issued = createPaymentAuthorization(
+      req.body,
+      checkoutTokenSecret((name) => process.env[name])
+    );
+    if (!issued.ok) {
+      res.status(issued.status).json({ error: issued.error });
       return;
     }
-
-    const token = `pay_tok_${crypto.randomBytes(12).toString('hex')}`;
-    const reference = `AUTH-HA-${crypto.randomInt(100000, 999999)}`;
-
-    if (method === 'card') {
-      const rawCard = sanitizeText(req.body?.cardNumber, 25).replace(/\D/g, '');
-      const expiry = sanitizeText(req.body?.expiry, 7);
-      const cvc = sanitizeText(req.body?.cvc, 4).replace(/\D/g, '');
-      const holderName = sanitizeText(req.body?.cardHolder, 80);
-
-      if (rawCard.length < 13 || rawCard.length > 19 || !luhnCheck(rawCard)) {
-        res.status(400).json({ error: 'Please enter a valid card number.' });
-        return;
-      }
-      const expMatch = expiry.match(/^(\d{2})\/(\d{2})$/);
-      if (!expMatch) {
-        res.status(400).json({ error: 'Enter card expiry as MM/YY.' });
-        return;
-      }
-      const expMonth = Number(expMatch[1]);
-      if (expMonth < 1 || expMonth > 12) {
-        res.status(400).json({ error: 'Card expiry month is invalid.' });
-        return;
-      }
-      if (cvc.length < 3 || cvc.length > 4) {
-        res.status(400).json({ error: 'Enter a valid 3 or 4 digit security code.' });
-        return;
-      }
-      if (holderName.length < 2) {
-        res.status(400).json({ error: 'Enter the cardholder name.' });
-        return;
-      }
-
-      const record: PaymentIntentRecord = {
-        token,
-        method: 'card',
-        brand: detectCardBrand(rawCard),
-        last4: rawCard.slice(-4),
-        reference,
-        status: 'authorized',
-        createdAt: Date.now(),
-      };
-      paymentIntents.set(token, record);
-      res.json({
-        paymentToken: token,
-        brand: record.brand,
-        last4: record.last4,
-        reference: record.reference,
-        status: record.status,
-      });
-      return;
-    }
-
-    const record: PaymentIntentRecord = {
-      token,
-      method,
-      brand: method === 'express' ? 'Express Wallet' : 'Cash on Delivery',
-      reference: method === 'express' ? reference : `COD-HA-${crypto.randomInt(100000, 999999)}`,
-      status: method === 'express' ? 'authorized' : 'cod_pending',
-      createdAt: Date.now(),
-    };
-    paymentIntents.set(token, record);
     res.json({
-      paymentToken: token,
-      brand: record.brand,
-      reference: record.reference,
-      status: record.status,
+      paymentToken: issued.payment.token,
+      brand: issued.payment.brand,
+      last4: issued.payment.last4,
+      reference: issued.payment.reference,
+      status: issued.payment.status,
     });
   });
 
-  app.post('/api/orders', (req, res) => {
-    const rawItems = Array.isArray(req.body?.items) ? (req.body.items as Partial<CartItem>[]) : [];
-    const currency: Currency = req.body?.currency === 'PKR' ? 'PKR' : 'USD';
-    const paymentToken = sanitizeText(req.body?.paymentToken, 80);
-    const shippingRaw = (req.body?.shipping || {}) as Partial<ShippingDetails>;
-
-    if (rawItems.length === 0 || rawItems.length > 30) {
-      res.status(400).json({ error: 'Your shopping bag is empty.' });
-      return;
-    }
-
-    const intent = paymentIntents.get(paymentToken);
-    if (!intent) {
-      res.status(400).json({ error: 'Payment authorization expired or missing. Please verify payment again.' });
-      return;
-    }
-
-    const shipping: ShippingDetails = {
-      fullName: sanitizeText(shippingRaw.fullName, 80),
-      email: sanitizeText(shippingRaw.email, 120),
-      phone: sanitizeText(shippingRaw.phone, 40),
-      address: sanitizeText(shippingRaw.address, 180),
-      city: sanitizeText(shippingRaw.city, 60),
-      country: sanitizeText(shippingRaw.country, 60),
-      postalCode: sanitizeText(shippingRaw.postalCode, 20),
-      deliveryNotes: sanitizeText(shippingRaw.deliveryNotes, 240),
-    };
-
-    if (
-      shipping.fullName.length < 2 ||
-      !shipping.email.includes('@') ||
-      shipping.phone.length < 6 ||
-      shipping.address.length < 4 ||
-      shipping.city.length < 2 ||
-      shipping.country.length < 2
-    ) {
-      res.status(400).json({ error: 'Please complete all required delivery details.' });
-      return;
-    }
-
-    const verifiedItems: CartItem[] = [];
-    let subtotalPkr = 0;
-    let discountPkr = 0;
-
-    for (const entry of rawItems) {
-      const productId = sanitizeText(entry.productId, 60);
-      const product = PRODUCT_MAP[productId];
-      if (!product || product.soldOut) {
-        res.status(400).json({
-          error: product?.soldOut
-            ? `${product.name} is currently sold out and cannot be ordered.`
-            : 'One or more items in your bag are unavailable.',
-        });
-        return;
+  app.post('/api/orders', async (req, res) => {
+    try {
+      const result = await commitNewOrder({ body: req.body, ...runtimeOrderDeps() });
+      if (result.notify) {
+        try {
+          await result.notify;
+        } catch (err) {
+          console.error('[order-notify] unexpected failure', err instanceof Error ? err.message : err);
+        }
       }
-      const qty = Number(entry.quantity);
-      if (!Number.isInteger(qty) || qty < 1 || qty > 20) {
-        res.status(400).json({ error: 'Invalid item quantity.' });
-        return;
-      }
-      const disc = entry.discountPercent === 10 ? 10 : 0;
-      const linePkr = product.pkr * qty;
-      subtotalPkr += linePkr;
-      if (disc > 0) {
-        discountPkr += Math.round(linePkr * (disc / 100));
-      }
-
-      verifiedItems.push({
-        cartKey: sanitizeText(entry.cartKey, 80) || `${product.id}-${crypto.randomBytes(3).toString('hex')}`,
-        productId: product.id,
-        name: product.name,
-        category: product.category,
-        image: product.image,
-        option: sanitizeText(entry.option, 40) || product.options[0],
-        finish: sanitizeText(entry.finish, 40) || undefined,
-        stitchTone: sanitizeText(entry.stitchTone, 40) || undefined,
-        packaging: sanitizeText(entry.packaging, 60) || undefined,
-        monogram: sanitizeText(entry.monogram, 10).toUpperCase() || undefined,
-        quantity: qty,
-        unitPkr: product.pkr,
-        unitUsd: product.usd,
-        bundleGroupId: sanitizeText(entry.bundleGroupId, 60) || undefined,
-        bundleGroupTitle: sanitizeText(entry.bundleGroupTitle, 80) || undefined,
-        discountPercent: disc || undefined,
-      });
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('[orders] could not place order', err instanceof Error ? err.message : err);
+      res.status(500).json({ error: 'Could not place order.' });
     }
-
-    const netPkr = Math.max(0, subtotalPkr - discountPkr);
-    const isPakistan = shipping.country.toLowerCase() === 'pakistan';
-    // Free Shipping in Pakistan, flat $30 Worldwide
-    const shippingUsd = isPakistan ? 0 : 30;
-    const shippingPkr = shippingUsd * PKR_PER_USD;
-    const totalPkr = netPkr + shippingPkr;
-
-    const subtotalUsd = Math.max(1, Math.round(subtotalPkr / PKR_PER_USD));
-    const discountUsd = Math.round(discountPkr / PKR_PER_USD);
-    const totalUsd = Math.max(1, subtotalUsd - discountUsd + shippingUsd);
-
-    const orderNumber = `HAL-2026-${crypto.randomInt(1100, 9999)}`;
-    const trackingCode = isPakistan
-      ? `TCS-KHI-${crypto.randomInt(10000000, 99999999)}`
-      : `DHL-PK-${crypto.randomInt(10000000, 99999999)}`;
-    const courier = isPakistan ? 'Free Domestic Express' : 'DHL Express Worldwide';
-    const createdAt = new Date().toISOString();
-
-    const order: OrderRecord = {
-      orderNumber,
-      trackingCode,
-      courier,
-      status: 'confirmed',
-      createdAt,
-      estimatedDelivery: isPakistan ? '2–4 business days' : '5–9 business days',
-      currency,
-      items: verifiedItems,
-      subtotalPkr,
-      discountPkr,
-      shippingPkr,
-      totalPkr,
-      subtotalUsd,
-      discountUsd,
-      shippingUsd,
-      totalUsd,
-      shipping,
-      payment: {
-        method: intent.method,
-        brand: intent.brand,
-        last4: intent.last4,
-        reference: intent.reference,
-        status: intent.status,
-      },
-      events: buildTrackingEvents('confirmed', shipping.city, shipping.country, createdAt),
-    };
-
-    const store = readStore();
-    store.orders[orderNumber] = order;
-    writeStore(store);
-    paymentIntents.delete(paymentToken);
-
-    res.status(201).json({ order });
   });
 
-  app.get('/api/orders/:orderNumber', (req, res) => {
-    const code = sanitizeText(req.params.orderNumber, 24).toUpperCase();
-    if (!/^HAL-\d{4}-\d{4}$/.test(code)) {
-      res.status(400).json({ error: 'Order number must follow format HAL-2026-XXXX.' });
-      return;
+  app.get('/api/orders/:orderNumber', async (req, res) => {
+    try {
+      const result = await getStoredOrder(req.params.orderNumber, fileOrderStore());
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('[orders] lookup failed', err instanceof Error ? err.message : err);
+      res.status(500).json({ error: 'Unable to reach order tracking service.' });
     }
-
-    const store = readStore();
-    const order = store.orders[code];
-    if (!order) {
-      res.status(404).json({ error: `No order found matching ${code}.` });
-      return;
-    }
-
-    res.json({ order });
   });
 
-  app.post('/api/orders/:orderNumber/advance', (req, res) => {
-    const code = sanitizeText(req.params.orderNumber, 24).toUpperCase();
-    if (!/^HAL-\d{4}-\d{4}$/.test(code)) {
-      res.status(400).json({ error: 'Invalid order code.' });
-      return;
+  app.post('/api/orders/:orderNumber/advance', async (req, res) => {
+    try {
+      const result = await advanceStoredOrder(req.params.orderNumber, fileOrderStore());
+      res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('[orders] advance failed', err instanceof Error ? err.message : err);
+      res.status(500).json({ error: 'Could not update order.' });
     }
-    const store = readStore();
-    const order = store.orders[code];
-    if (!order) {
-      res.status(404).json({ error: 'Order not found.' });
-      return;
-    }
-    const flow: OrderRecord['status'][] = [
-      'confirmed',
-      'crafting',
-      'quality_check',
-      'dispatched',
-      'delivered',
-    ];
-    const idx = flow.indexOf(order.status);
-    const nextStatus = flow[Math.min(flow.length - 1, idx + 1)];
-    order.status = nextStatus;
-    order.events = buildTrackingEvents(
-      nextStatus,
-      order.shipping.city,
-      order.shipping.country,
-      order.createdAt
-    );
-    store.orders[code] = order;
-    writeStore(store);
-    res.json({ order });
   });
 
   if (process.env.NODE_ENV === 'production') {
