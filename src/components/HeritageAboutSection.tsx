@@ -87,7 +87,7 @@ export function HeritageAboutSection({ onNavigate }: HeritageAboutSectionProps) 
           <div className="relative">
             <div className="overflow-hidden border border-[#dedad2] bg-[#faf8f5]">
               <img
-                src="/assets/ha/founder-asif.webp"
+                src="/assets/ha/founder-asif.png"
                 alt="Humair Asif — Founder, HA Leather Craft"
                 className="aspect-[3/4] w-full object-cover object-top"
               />

@@ -18,7 +18,6 @@ function getPictureLabel(src: string, index: number): string {
   }
   if (
     lower.includes('_open') ||
-    lower.includes('-open') ||
     lower.includes('interior') ||
     lower.includes('_zips') ||
     lower.includes('9.30.12_pm') ||
@@ -53,7 +52,6 @@ function getPictureLabel(src: string, index: number): string {
     lower.includes('/src/assets/images/') ||
     lower.includes('/assets/clean/') ||
     lower.includes('/assets/ha/') ||
-    lower.includes('/assets/studio/') ||
     lower.includes('9.30.07_pm__1__') ||
     lower.includes('9.30.08_pm_8aca7fa5') ||
     lower.includes('9.29.49_pm_fbd825f5')
@@ -230,7 +228,6 @@ export function ProductModal({
                         src={imgSrc}
                         alt={`${product.name} Picture ${idx + 1}`}
                         referrerPolicy="no-referrer"
-                        loading="lazy"
                         className="h-full w-full object-contain"
                       />
                     </div>
