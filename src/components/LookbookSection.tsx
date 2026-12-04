@@ -312,7 +312,6 @@ export function LookbookSection({
                                     src={prod.image}
                                     alt={prod.seoTitle || prod.name}
                                     referrerPolicy="no-referrer"
-                                    loading="lazy"
                                     className={`h-full w-full ${
                                       isCover
                                         ? 'object-cover object-top'
