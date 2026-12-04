@@ -492,7 +492,6 @@ const RAW_PRODUCTS: Product[] = [
     galleryImages: [
       '/assets/ha/framed/valentiano-closed.webp',
       '/assets/ha/framed/valentiano-open-1.webp',
-      '/assets/ha/framed/valentiano-open-2.webp',
       '/assets/ha/framed/valentiano-studio.webp',
     ],
     description: 'Structured snap-flap card case with gusseted center pocket.',
@@ -847,8 +846,8 @@ const RAW_PRODUCTS: Product[] = [
     cutoutImage: '/assets/cutouts/chestnut-ha-oval-wallet.png',
     galleryImages: [
       '/src/assets/images/prod_chestnut_oval_wallet_1795974656194.jpg',
-      '/src/assets/images/chestnut_wallet_closed_white_1796046148998.jpg',
-      '/src/assets/images/chestnut_wallet_open_white_1796046149891.jpg',
+      '/assets/ha/framed/chestnut-snap-open.webp',
+      '/assets/ha/framed/chestnut-snap-closed.webp',
     ],
     imageFit: 'contain',
     description:
@@ -1653,7 +1652,7 @@ const RAW_PRODUCTS: Product[] = [
     image: '/src/assets/images/wallet_pebbled_black_studio_1796217491457.jpg',
     galleryImages: [
       '/src/assets/images/wallet_pebbled_black_studio_1796217491457.jpg',
-      '/src/assets/images/pebbled_wallet_open_1796236996534.jpg',
+      '/assets/ha/framed/pebbled-black-open.webp',
     ],
     imageFit: 'contain',
     description:
@@ -1677,7 +1676,7 @@ const RAW_PRODUCTS: Product[] = [
     image: '/src/assets/images/wallet_pebbled_espresso_studio_1796217491571.jpg',
     galleryImages: [
       '/src/assets/images/wallet_pebbled_espresso_studio_1796217491571.jpg',
-      '/assets/clean/wallet_pebbled_espresso_open.jpg',
+      '/assets/ha/framed/pebbled-espresso-open.webp',
     ],
     imageFit: 'contain',
     description:
@@ -1701,7 +1700,7 @@ const RAW_PRODUCTS: Product[] = [
     image: '/src/assets/images/wallet_pebbled_navy_studio_1796217530501.jpg',
     galleryImages: [
       '/src/assets/images/wallet_pebbled_navy_studio_1796217530501.jpg',
-      '/assets/clean/wallet_pebbled_navy_open.jpg',
+      '/assets/ha/framed/pebbled-navy-open.webp',
     ],
     imageFit: 'contain',
     description:
@@ -1726,6 +1725,9 @@ const RAW_PRODUCTS: Product[] = [
     galleryImages: [
       '/src/assets/images/ha_pebbled_wallets_white_1796217955469.jpg',
       '/src/assets/images/wallet_pebbled_trio_studio_1796217456209.jpg',
+      '/assets/ha/framed/pebbled-black-open.webp',
+      '/assets/ha/framed/pebbled-espresso-open.webp',
+      '/assets/ha/framed/pebbled-navy-open.webp',
     ],
     imageFit: 'contain',
     description:
