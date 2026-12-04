@@ -228,6 +228,7 @@ export function ProductModal({
                         src={imgSrc}
                         alt={`${product.name} Picture ${idx + 1}`}
                         referrerPolicy="no-referrer"
+                        loading="lazy"
                         className="h-full w-full object-contain"
                       />
                     </div>
