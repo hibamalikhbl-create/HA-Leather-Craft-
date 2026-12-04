@@ -5,3 +5,11 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Clean URLs for the Vite app. This rewrite is not forced, so Netlify
+# still runs serverless functions (/api/orders, /api/payments/create-intent)
+# before it falls through to index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

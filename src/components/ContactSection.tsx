@@ -14,15 +14,25 @@ export function ContactSection() {
     e.preventDefault();
     setError('');
     setSending(true);
+    const fields = new URLSearchParams({
+      'form-name': 'inquiry',
+      'bot-field': '',
+      subject: `Atelier inquiry from ${name.trim()}`,
+      name: name.trim(),
+      email: email.trim(),
+      interest: interest.trim(),
+      message: message.trim(),
+    });
     try {
-      const res = await fetch('/api/inquiries', {
+      const res = await fetch('/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, interest, message }),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: fields.toString(),
       });
-      const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Could not send message.');
+        setError(
+          'We could not send that from the site. Email haleathercraft@gmail.com or WhatsApp +92 304 202 4555 and the atelier will reply directly.'
+        );
         return;
       }
       setSent(true);
@@ -31,7 +41,9 @@ export function ContactSection() {
       setInterest('');
       setMessage('');
     } catch {
-      setError('Network error while sending inquiry.');
+      setError(
+        'We could not send that from the site. Email haleathercraft@gmail.com or WhatsApp +92 304 202 4555 and the atelier will reply directly.'
+      );
     } finally {
       setSending(false);
     }

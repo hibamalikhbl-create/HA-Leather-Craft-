@@ -433,6 +433,7 @@ async function startServer() {
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
+    process.env.VITE_ATELIER_API = '1';
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'custom',

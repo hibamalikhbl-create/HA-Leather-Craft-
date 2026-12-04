@@ -29,6 +29,7 @@ interface HomeHeroProps {
   onNavigate: (route: PageRoute) => void;
   onAddItem: (item: CartItem, toastMessage: string) => void;
   onOpenConcierge: (mode: 'chat' | 'voice') => void;
+  showConcierge?: boolean;
   onInspectProduct: (product: Product) => void;
 }
 
@@ -104,6 +105,7 @@ export function HomeHero({
   onNavigate,
   onAddItem,
   onOpenConcierge,
+  showConcierge = false,
   onInspectProduct,
 }: HomeHeroProps) {
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
@@ -173,14 +175,16 @@ export function HomeHero({
                   <ArrowRight className="h-4 w-4" />
                 </a>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenConcierge('voice')}
-                  className="inline-flex min-h-[48px] items-center gap-2 border border-[#151413] bg-white px-6 text-[12px] font-medium tracking-[0.04em] text-[#151413] transition-colors hover:bg-[#f4f1ec]"
-                >
-                  <PhoneCall className="h-4 w-4 text-[#2a110e]" />
-                  <span>Call Live Voice Stylist</span>
-                </button>
+                {showConcierge && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenConcierge('voice')}
+                    className="inline-flex min-h-[48px] items-center gap-2 border border-[#151413] bg-white px-6 text-[12px] font-medium tracking-[0.04em] text-[#151413] transition-colors hover:bg-[#f4f1ec]"
+                  >
+                    <PhoneCall className="h-4 w-4 text-[#2a110e]" />
+                    <span>Call Live Voice Stylist</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -449,35 +453,52 @@ export function HomeHero({
           <div className="flex flex-col justify-between border border-[#dedad2] bg-white p-6">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#2a110e]">
-                Karachi Heritage &amp; Live Concierge
+                {showConcierge ? 'Karachi Heritage & Live Concierge' : 'Karachi Heritage & Atelier'}
               </p>
               <h2 className="mt-2 font-display text-[28px] leading-tight text-[#151413]">
                 Crafted by Humair Asif &amp; Team
               </h2>
               <p className="mt-2 text-[13px] leading-relaxed text-[#66625c]">
-                Talk directly with our live AI Voice Agent or chat stylist anytime—ask about hide
-                grades, build custom looks by voice, check orders, or start checkout.
+                {showConcierge
+                  ? 'Talk directly with our live AI Voice Agent or chat stylist anytime—ask about hide grades, build custom looks by voice, check orders, or start checkout.'
+                  : 'Write the Karachi atelier for hide grades, bespoke commissions, corporate gifting, or an order already in the workshop.'}
               </p>
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => onOpenConcierge('voice')}
-                className="inline-flex min-h-[42px] items-center gap-2 bg-[#151413] px-4 text-[12px] font-medium text-white hover:bg-[#2a110e]"
-              >
-                <PhoneCall className="h-3.5 w-3.5" />
-                <span>Live Voice Call</span>
-              </button>
+              {showConcierge ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenConcierge('voice')}
+                    className="inline-flex min-h-[42px] items-center gap-2 bg-[#151413] px-4 text-[12px] font-medium text-white hover:bg-[#2a110e]"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5" />
+                    <span>Live Voice Call</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => onOpenConcierge('chat')}
-                className="inline-flex min-h-[42px] items-center gap-2 border border-[#dedad2] bg-[#faf8f5] px-4 text-[12px] font-medium text-[#151413] hover:border-[#151413]"
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                <span>Stylist Chat</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenConcierge('chat')}
+                    className="inline-flex min-h-[42px] items-center gap-2 border border-[#dedad2] bg-[#faf8f5] px-4 text-[12px] font-medium text-[#151413] hover:border-[#151413]"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>Stylist Chat</span>
+                  </button>
+                </>
+              ) : (
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/contact');
+                  }}
+                  className="inline-flex min-h-[42px] items-center gap-2 bg-[#151413] px-4 text-[12px] font-medium text-white hover:bg-[#2a110e]"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  <span>Contact the Atelier</span>
+                </a>
+              )}
 
               <a
                 href="/about"

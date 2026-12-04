@@ -10,6 +10,7 @@ interface HeaderProps {
   onToggleCurrency: () => void;
   onOpenBag: () => void;
   onOpenConcierge: (mode: 'chat' | 'voice') => void;
+  showConcierge?: boolean;
 }
 
 const NAV_ITEMS: { label: string; route: PageRoute }[] = [
@@ -30,6 +31,7 @@ export function Header({
   onToggleCurrency,
   onOpenBag,
   onOpenConcierge,
+  showConcierge = false,
 }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -50,7 +52,7 @@ export function Header({
           className="flex shrink-0 items-center whitespace-nowrap"
         >
           <img
-            src="/assets/aistudio/image_609fa87c.png"
+            src="/assets/ha/logo-wordmark.png"
             alt="HA Leather Craft"
             referrerPolicy="no-referrer"
             className="h-11 w-auto object-contain"
@@ -93,14 +95,16 @@ export function Header({
             {currency}
           </button>
 
-          <button
-            type="button"
-            onClick={() => onOpenConcierge('voice')}
-            className="hidden min-h-[40px] whitespace-nowrap shrink-0 items-center gap-2 border border-[#dedad2] bg-[#faf8f5] px-3.5 text-[12px] font-medium text-[#151413] transition-colors hover:border-[#151413] sm:inline-flex"
-          >
-            <PhoneCall className="h-3.5 w-3.5 text-[#2a110e]" />
-            <span>Call Atelier AI</span>
-          </button>
+          {showConcierge && (
+            <button
+              type="button"
+              onClick={() => onOpenConcierge('voice')}
+              className="hidden min-h-[40px] whitespace-nowrap shrink-0 items-center gap-2 border border-[#dedad2] bg-[#faf8f5] px-3.5 text-[12px] font-medium text-[#151413] transition-colors hover:border-[#151413] sm:inline-flex"
+            >
+              <PhoneCall className="h-3.5 w-3.5 text-[#2a110e]" />
+              <span>Call Atelier AI</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -147,17 +151,19 @@ export function Header({
                 </a>
               );
             })}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenConcierge('voice');
-              }}
-              className="mt-2 flex min-h-[42px] items-center gap-2 border border-[#dedad2] bg-[#faf8f5] px-3 text-[13px] font-medium text-[#151413]"
-            >
-              <PhoneCall className="h-4 w-4 text-[#2a110e]" />
-              <span>Call Live Voice Stylist</span>
-            </button>
+            {showConcierge && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenConcierge('voice');
+                }}
+                className="mt-2 flex min-h-[42px] items-center gap-2 border border-[#dedad2] bg-[#faf8f5] px-3 text-[13px] font-medium text-[#151413]"
+              >
+                <PhoneCall className="h-4 w-4 text-[#2a110e]" />
+                <span>Call Live Voice Stylist</span>
+              </button>
+            )}
           </div>
         </nav>
       )}

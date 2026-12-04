@@ -29,6 +29,7 @@ import type {
 
 const BAG_STORAGE_KEY = 'ha-leather-bag-v1';
 const ORDERS_STORAGE_KEY = 'ha-leather-recent-orders-v1';
+const LOOKS_STORAGE_KEY = 'ha-leather-saved-looks-v1';
 
 const ROUTE_SEO: Record<PageRoute, { title: string; description: string }> = {
   '/': {
@@ -112,7 +113,25 @@ export default function App() {
   const [presetProduct, setPresetProduct] = useState<Product | null>(null);
   const [agentCustomLook, setAgentCustomLook] = useState<AgentCustomLookPreset | null>(null);
   const [requestedLookId, setRequestedLookId] = useState<string | null>(null);
-  const [savedLooks, setSavedLooks] = useState<CustomLookSelection[]>([]);
+  const [savedLooks, setSavedLooks] = useState<CustomLookSelection[]>(() => {
+    try {
+      const raw = localStorage.getItem(LOOKS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (look: CustomLookSelection) =>
+          Boolean(
+            look &&
+              PRODUCT_MAP[look.bagId] &&
+              PRODUCT_MAP[look.walletId] &&
+              PRODUCT_MAP[look.accessoryId]
+          )
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [conciergeAvailable, setConciergeAvailable] = useState(false);
   const [recentOrders, setRecentOrders] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
@@ -173,16 +192,29 @@ export default function App() {
   }, [bagItems]);
 
   useEffect(() => {
-    fetch('/api/custom-looks')
-      .then((r) => (r.ok ? r.json() : { customLooks: [] }))
-      .then((data) => {
-        if (Array.isArray(data.customLooks)) {
-          setSavedLooks(data.customLooks);
-        }
+    // The static Netlify bundle must not call /api/voice/config — that route
+    // exists only on the Express server. server.ts sets this flag before Vite.
+    if (import.meta.env.VITE_ATELIER_API !== '1') return;
+    let cancelled = false;
+    fetch('/api/voice/config')
+      .then(async (res) => {
+        const type = res.headers.get('content-type') || '';
+        if (!res.ok || !type.includes('application/json')) return null;
+        return res.json();
+      })
+      .then((cfg) => {
+        if (cancelled || !cfg) return;
+        const available = Boolean(
+          cfg.geminiConfigured || cfg.elevenLabsConfigured || cfg.elevenLabsAgentConfigured
+        );
+        setConciergeAvailable(available);
       })
       .catch(() => {
-        // fallback gracefully
+        // Leave the concierge hidden when the atelier API is not configured.
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const showToast = useCallback((msg: string) => {
@@ -260,18 +292,21 @@ export default function App() {
   };
 
   const handleSaveCustomLook = async (lookData: Omit<CustomLookSelection, 'id' | 'createdAt'>) => {
-    const res = await fetch('/api/custom-looks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(lookData),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.customLook) {
-        setSavedLooks((prev) => [data.customLook, ...prev].slice(0, 20));
-        showToast(`Saved "${data.customLook.title}" to your lookbook`);
+    const customLook: CustomLookSelection = {
+      ...lookData,
+      id: `look-${crypto.randomUUID()}`,
+      createdAt: new Date().toISOString(),
+    };
+    setSavedLooks((prev) => {
+      const next = [customLook, ...prev].slice(0, 20);
+      try {
+        localStorage.setItem(LOOKS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
       }
-    }
+      return next;
+    });
+    showToast(`Saved "${customLook.title}" to this browser`);
   };
 
   const handleOrderCustomLook = (
@@ -398,6 +433,7 @@ export default function App() {
         onToggleCurrency={() => setCurrency((c) => (c === 'USD' ? 'PKR' : 'USD'))}
         onOpenBag={() => setBagOpen(true)}
         onOpenConcierge={openConcierge}
+        showConcierge={conciergeAvailable}
       />
 
       <main>
@@ -407,6 +443,7 @@ export default function App() {
             onNavigate={(r) => navigate(r)}
             onAddItem={(item, msg) => addItemsToBag([item], msg)}
             onOpenConcierge={openConcierge}
+            showConcierge={conciergeAvailable}
             onInspectProduct={setInspectedProduct}
           />
         )}
@@ -472,7 +509,7 @@ export default function App() {
           <div className="grid gap-10 border-b border-[#dedad2] pb-12 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <img
-                src="/assets/aistudio/image_609fa87c.png"
+                src="/assets/ha/logo-wordmark.png"
                 alt="HA Leather Craft"
                 className="h-10 w-auto object-contain"
               />
@@ -619,13 +656,26 @@ export default function App() {
                   </a>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => openConcierge('voice')}
-                    className="text-left hover:text-[#151413]"
-                  >
-                    Live Voice Stylist &amp; AI Concierge
-                  </button>
+                  {conciergeAvailable ? (
+                    <button
+                      type="button"
+                      onClick={() => openConcierge('voice')}
+                      className="text-left hover:text-[#151413]"
+                    >
+                      Live Voice Stylist &amp; AI Concierge
+                    </button>
+                  ) : (
+                    <a
+                      href="/contact"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/contact');
+                      }}
+                      className="hover:text-[#151413]"
+                    >
+                      Contact the Atelier
+                    </a>
+                  )}
                 </li>
                 <li>
                   <a
@@ -739,19 +789,21 @@ export default function App() {
         onTrackOrder={handleJumpToTrack}
       />
 
-      <AtelierConcierge
-        open={conciergeOpen}
-        mode={conciergeMode}
-        currentRoute={currentRoute}
-        currency={currency}
-        bagSummary={bagSummary}
-        onOpenMode={(m) => {
-          setConciergeMode(m);
-          setConciergeOpen(true);
-        }}
-        onClose={() => setConciergeOpen(false)}
-        onExecuteAction={handleExecuteAgentAction}
-      />
+      {conciergeAvailable && (
+        <AtelierConcierge
+          open={conciergeOpen}
+          mode={conciergeMode}
+          currentRoute={currentRoute}
+          currency={currency}
+          bagSummary={bagSummary}
+          onOpenMode={(m) => {
+            setConciergeMode(m);
+            setConciergeOpen(true);
+          }}
+          onClose={() => setConciergeOpen(false)}
+          onExecuteAction={handleExecuteAgentAction}
+        />
+      )}
 
       <ProductModal
         product={inspectedProduct}
