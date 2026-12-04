@@ -1104,6 +1104,7 @@ export function RunwaySection({
                           onClick={(e) => {
                             e.stopPropagation();
                             handlePinFocus(slot);
+                            onInspectProduct?.(product);
                           }}
                         >
                           <span className="rw__pin-dot">{slot}</span>
@@ -1115,7 +1116,7 @@ export function RunwaySection({
               </div>
 
               <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-[0.22em] text-[#66625c]">
-                Tap a numbered pin to customize or add piece
+                Tap a numbered pin to view the piece
               </p>
             </div>
           </div>
