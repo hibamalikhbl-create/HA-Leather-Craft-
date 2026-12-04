@@ -79,11 +79,11 @@ const INSTAGRAM_FEED_GRID = [
     alt: 'Oxblood Saffiano Structured Tote with HA Medallion on Instagram',
   },
   {
-    image: '/src/assets/images/prod_noir_goldclasp_handbag_1795974655953.jpg',
+    image: '/src/assets/images/prod_noir_goldclasp_handbag_1795974655953.webp',
     alt: 'Noir Pebble Top-Handle Handbag Fluted Gold Clasp on Instagram',
   },
   {
-    image: '/src/assets/images/prod_cerulean_crescent_bag_1795974656629.jpg',
+    image: '/src/assets/images/prod_cerulean_crescent_bag_1795974656629.webp',
     alt: 'Cerulean Blue Lizard-Grain Crescent Shoulder Bag on Instagram',
   },
   {
@@ -91,11 +91,11 @@ const INSTAGRAM_FEED_GRID = [
     alt: 'HA Squeeze-Frame Pebbled Coin Pouch on Instagram',
   },
   {
-    image: '/src/assets/images/ha_craftsman_apron_white_1796217959024.jpg',
+    image: '/src/assets/images/ha_craftsman_apron_white_1796217959024.webp',
     alt: 'HA Craftsman Two-Tone Pull-Up Workshop Apron on Instagram',
   },
   {
-    image: '/src/assets/images/clutch_croco_front_studio_1796217426737.jpg',
+    image: '/src/assets/images/clutch_croco_front_studio_1796217426737.webp',
     alt: 'Oxblood Croc-Embossed Accordion Clutch on Instagram',
   },
 ];
@@ -222,7 +222,7 @@ export function HomeHero({
           <div className="relative overflow-hidden border border-[#dedad2] bg-white p-3">
             <div className="aspect-[4/3] w-full overflow-hidden bg-[#f4f1ec]">
               <img
-                src="/src/assets/images/ha_leather_atelier_hero_1795881330765.jpg"
+                src="/src/assets/images/ha_leather_atelier_hero_1795881330765.webp"
                 alt="HA Leather Craft full-grain cowhide tote bag, glazed croco tote, burgundy wallet, and artisan stitching awl"
                 className="h-full w-full object-cover"
               />
