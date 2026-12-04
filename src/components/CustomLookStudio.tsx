@@ -821,6 +821,7 @@ export function CustomLookStudio({
                                     key={item.id}
                                     src={item.image}
                                     alt={item.name}
+                                    loading="lazy"
                                     className="h-12 w-12 border border-[#dedad2] bg-white object-contain p-1 mix-blend-multiply"
                                   />
                                 )
