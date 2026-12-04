@@ -764,7 +764,17 @@ export default function App() {
           </div>
 
           <div className="flex flex-col items-start justify-between gap-3 pt-6 text-[12px] text-[#66625c] sm:flex-row sm:items-center">
-            <span>© {new Date().getFullYear()} HA Leather Craft. All rights reserved.</span>
+            <span>
+              © 2026 HA Leather Craft. All rights reserved. Made by{" "}
+              <a
+                href="https://ammarktech.live"
+                target="_blank"
+                rel="noopener"
+                className="text-[#66625c] hover:underline"
+              >
+                AM Marktech
+              </a>
+            </span>
             <span>Karachi Atelier · 100% Full-Grain Hide · Hand-Stitched</span>
           </div>
         </div>
