@@ -456,7 +456,7 @@ export function HomeHero({
                 {showConcierge ? 'Karachi Heritage & Live Concierge' : 'Karachi Heritage & Atelier'}
               </p>
               <h2 className="mt-2 font-display text-[28px] leading-tight text-[#151413]">
-                Crafted by Humair Asif &amp; Team
+                Crafted by Humaira Asif &amp; Team
               </h2>
               <p className="mt-2 text-[13px] leading-relaxed text-[#66625c]">
                 {showConcierge

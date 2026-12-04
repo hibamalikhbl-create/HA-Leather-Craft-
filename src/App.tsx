@@ -55,7 +55,7 @@ const ROUTE_SEO: Record<PageRoute, { title: string; description: string }> = {
   '/about': {
     title: 'About Us & Karachi Heritage (Est. 2010) – HA Leather Craft',
     description:
-      'Discover founder Humair Asif’s Karachi atelier story, ISO 14001 & 9001 certifications, MERA Brand Pakistan 2027, and 4.9/5 verified client reviews.',
+      'Discover founder Humaira Asif’s Karachi atelier story, ISO 14001 & 9001 certifications, MERA Brand Pakistan 2027, and 4.9/5 verified client reviews.',
   },
   '/track-order': {
     title: 'Live Order & Dispatch Tracking – HA Leather Craft',

@@ -132,7 +132,7 @@ const LOOKBOOK_BRIEF = LOOKBOOK_PROJECTS.map(
 ).join('\n');
 
 function buildSystemInstruction(contextNote?: string): string {
-  return `You are Maison HA Atelier Concierge — the full-service styling advisor and live voice agent for HA Leather Craft (Karachi, Pakistan, est. 2010 by founder Humair Asif).
+  return `You are Maison HA Atelier Concierge — the full-service styling advisor and live voice agent for HA Leather Craft (Karachi, Pakistan, est. 2010 by founder Humaira Asif).
 
 BRAND FACTS:
 - Materials: 100% full-grain leather, saddle-stitched with waxed linen thread, hand-burnished edges.
