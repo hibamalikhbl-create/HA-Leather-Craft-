@@ -247,6 +247,15 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 3500,
     usd: 13,
     image: '/assets/ha/8776.webp',
+    galleryImages: [
+      '/assets/ha/8776.webp',
+      '/assets/ha/8776-g1.webp',
+      '/assets/ha/8776-g2.webp',
+      '/assets/ha/8776-g3.webp',
+      '/assets/ha/8776-g4.webp',
+      '/assets/ha/8776-g5.webp',
+      '/assets/ha/8776-g6.webp',
+    ],
     description:
       'Artisanal rose-toned leather clutch with gusseted card compartments and wrist loop.',
     optionLabel: 'Edition',
@@ -263,6 +272,11 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 2500,
     usd: 9,
     image: '/assets/ha/8798.webp',
+    galleryImages: [
+      '/assets/ha/8798.webp',
+      '/assets/ha/8798-g1.webp',
+      '/assets/ha/8798-g2.webp',
+    ],
     description:
       'Warm antique-gold full-grain clutch designed for festive evenings and formal pairings.',
     optionLabel: 'Edition',
@@ -280,6 +294,11 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 2500,
     usd: 9,
     image: '/assets/ha/8793.webp',
+    galleryImages: [
+      '/assets/ha/8793.webp',
+      '/assets/ha/8793-g1.webp',
+      '/assets/ha/8793-g2.webp',
+    ],
     description:
       'Soft-touch pebbled leather clutch with concealed magnetic closure and twelve card slots.',
     optionLabel: 'Edition',
@@ -296,6 +315,12 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 2500,
     usd: 9,
     image: '/assets/ha/8785.webp',
+    galleryImages: [
+      '/assets/ha/8785.webp',
+      '/assets/ha/8785-g1.webp',
+      '/assets/ha/8785-g2.webp',
+      '/assets/ha/8785-g3.webp',
+    ],
     description:
       'Deep emerald crocodile-embossed zip clutch combining compact proportions with full billfold storage.',
     optionLabel: 'Edition',
