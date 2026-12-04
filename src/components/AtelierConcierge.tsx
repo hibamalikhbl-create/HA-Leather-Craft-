@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { PRODUCTS } from '../data/catalog.ts';
+import { answerWithoutAi } from '../server/atelierFallback.ts';
 import type { ClientAgentAction, Currency, PageRoute } from '../types.ts';
 
 interface ChatMessage {
@@ -26,6 +27,14 @@ interface VoiceConfigState {
   geminiConfigured: boolean;
   elevenLabsConfigured: boolean;
   elevenLabsAgentConfigured: boolean;
+  liveVoice?: boolean;
+}
+
+function welcomeText(liveVoice: boolean): string {
+  if (liveVoice) {
+    return `Welcome to Maison HA Karachi. I can help you explore our ${PRODUCTS.length} leather pieces and bespoke jackets, inspect client commissions in the Lookbook, build a custom Runway look, add items to your bag, check order HAL-2026-1042, or speak with you on a live voice call.`;
+  }
+  return `Welcome to Maison HA Karachi. I can help you explore our ${PRODUCTS.length} leather pieces, prices in PKR or USD, materials, shipping, and how to place an order.`;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -63,6 +72,8 @@ interface AtelierConciergeProps {
   onOpenMode: (mode: 'chat' | 'voice') => void;
   onClose: () => void;
   onExecuteAction: (action: ClientAgentAction) => string | null;
+  /** False on the Netlify deploy, where the live voice websocket cannot run. */
+  liveVoice?: boolean;
 }
 
 function createAudioContextWithRate(sampleRate: number): AudioContext {
@@ -140,12 +151,13 @@ export function AtelierConcierge({
   onOpenMode,
   onClose,
   onExecuteAction,
+  liveVoice = true,
 }: AtelierConciergeProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'model',
-      text: `Welcome to Maison HA Karachi. I can help you explore our ${PRODUCTS.length} leather pieces and bespoke jackets, inspect client commissions in the Lookbook, build a custom Runway look, add items to your bag, check order HAL-2026-1042, or speak with you on a live voice call.`,
+      text: welcomeText(liveVoice),
     },
   ]);
   const [input, setInput] = useState('');
@@ -158,6 +170,8 @@ export function AtelierConcierge({
     elevenLabsConfigured: false,
     elevenLabsAgentConfigured: false,
   });
+  const [remoteLiveVoice, setRemoteLiveVoice] = useState<boolean | null>(null);
+  const voiceEnabled = liveVoice && remoteLiveVoice !== false;
   const [callState, setCallState] = useState<'idle' | 'connecting' | 'live' | 'error'>('idle');
   const [callSeconds, setCallSeconds] = useState(0);
   const [hasMic, setHasMic] = useState(true);
@@ -209,6 +223,7 @@ export function AtelierConcierge({
       .then((cfg: VoiceConfigState | null) => {
         if (!cfg) return;
         setVoiceConfig(cfg);
+        if (typeof cfg.liveVoice === 'boolean') setRemoteLiveVoice(cfg.liveVoice);
         if (cfg.elevenLabsAgentConfigured || (cfg.elevenLabsConfigured && !cfg.geminiConfigured)) {
           setVoiceEngine('elevenlabs');
         }
@@ -756,7 +771,7 @@ export function AtelierConcierge({
   };
 
   const startVoiceCall = async () => {
-    if (callState === 'connecting' || callState === 'live') return;
+    if (!voiceEnabled || callState === 'connecting' || callState === 'live') return;
     setVoiceError('');
     setMicNotice('');
     setCallSeconds(0);
@@ -1002,6 +1017,18 @@ export function AtelierConcierge({
     if (!overrideText) setInput('');
     setSending(true);
 
+    const pushReply = (text: string, actionNotes: string[] = []) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now()}`,
+          role: 'model',
+          text,
+          actionNotes,
+        },
+      ]);
+    };
+
     try {
       const payload = JSON.stringify({
         messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
@@ -1023,16 +1050,17 @@ export function AtelierConcierge({
           body: payload,
         });
       }
-      const data = await res.json();
-      if (!res.ok) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `err-${Date.now()}`,
-            role: 'model',
-            text: data.error || 'Could not reach Maison HA Concierge right now.',
-          },
-        ]);
+      let data: { reply?: string; actions?: ClientAgentAction[] } | null = null;
+      const type = res.headers.get('content-type') || '';
+      if (type.includes('application/json')) {
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+      }
+      if (!res.ok || !data?.reply) {
+        pushReply(answerWithoutAi(clean, currency).reply);
         return;
       }
 
@@ -1044,24 +1072,9 @@ export function AtelierConcierge({
         }
       }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `m-${Date.now()}`,
-          role: 'model',
-          text: data.reply || 'Updated your request.',
-          actionNotes,
-        },
-      ]);
+      pushReply(data.reply, actionNotes);
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `net-${Date.now()}`,
-          role: 'model',
-          text: 'Network interruption while talking to Atelier Concierge. Please try again.',
-        },
-      ]);
+      pushReply(answerWithoutAi(clean, currency).reply);
     } finally {
       setSending(false);
     }
@@ -1072,23 +1085,25 @@ export function AtelierConcierge({
       {/* Floating Concierge Launcher */}
       {!open && (
         <div className="fixed right-5 bottom-5 z-40 flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onOpenMode('voice')}
-            aria-label="Start live voice call with HA Leather Craft agent"
-            className={`inline-flex h-12 items-center gap-2 border px-4 text-[12px] font-medium shadow-lg transition-transform hover:-translate-y-0.5 ${
-              callState === 'live'
-                ? 'border-[#2a110e] bg-[#2a110e] text-white'
-                : 'border-[#151413] bg-white text-[#151413]'
-            }`}
-          >
-            <PhoneCall
-              className={`h-4 w-4 ${callState === 'live' ? 'animate-pulse text-white' : 'text-[#2a110e]'}`}
-            />
-            <span className={callState === 'live' ? 'inline' : 'hidden sm:inline'}>
-              {callState === 'live' ? `Live Call · ${formatCallDuration(callSeconds)}` : 'Live Voice Agent'}
-            </span>
-          </button>
+          {voiceEnabled && (
+            <button
+              type="button"
+              onClick={() => onOpenMode('voice')}
+              aria-label="Start live voice call with HA Leather Craft agent"
+              className={`inline-flex h-12 items-center gap-2 border px-4 text-[12px] font-medium shadow-lg transition-transform hover:-translate-y-0.5 ${
+                callState === 'live'
+                  ? 'border-[#2a110e] bg-[#2a110e] text-white'
+                  : 'border-[#151413] bg-white text-[#151413]'
+              }`}
+            >
+              <PhoneCall
+                className={`h-4 w-4 ${callState === 'live' ? 'animate-pulse text-white' : 'text-[#2a110e]'}`}
+              />
+              <span className={callState === 'live' ? 'inline' : 'hidden sm:inline'}>
+                {callState === 'live' ? `Live Call · ${formatCallDuration(callSeconds)}` : 'Live Voice Agent'}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -1117,7 +1132,7 @@ export function AtelierConcierge({
                   Maison HA Concierge
                 </p>
                 <p className="mt-0.5 text-[10px] uppercase tracking-[0.14em] text-[#66625c]">
-                  Full Store AI &amp; Live Voice Stylist
+                  {voiceEnabled ? 'Full Store AI & Live Voice Stylist' : 'Atelier Stylist'}
                 </p>
               </div>
             </div>
@@ -1131,7 +1146,8 @@ export function AtelierConcierge({
             </button>
           </div>
 
-          {/* Mode Tabs */}
+          {/* Mode Tabs. Hidden on Netlify, where live voice cannot connect. */}
+          {voiceEnabled && (
           <div className="grid grid-cols-2 border-b border-[#dedad2] bg-white text-[12px] font-medium">
             <button
               type="button"
@@ -1160,9 +1176,10 @@ export function AtelierConcierge({
               </span>
             </button>
           </div>
+          )}
 
           {/* CHAT MODE */}
-          {mode === 'chat' && (
+          {(mode === 'chat' || !voiceEnabled) && (
             <>
               <div ref={chatScrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
                 {messages.map((msg) => (
@@ -1179,17 +1196,19 @@ export function AtelierConcierge({
                     >
                       {msg.text}
                     </div>
-                    {msg.role === 'model' && (
+                    {msg.role === 'model' && (voiceEnabled || (msg.actionNotes && msg.actionNotes.length > 0)) && (
                       <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => speakHumanTts(msg.text)}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium text-[#66625c] hover:text-[#151413]"
-                          title="Listen in natural human voice"
-                        >
-                          <Volume2 className="h-3 w-3" />
-                          <span>Listen</span>
-                        </button>
+                        {voiceEnabled && (
+                          <button
+                            type="button"
+                            onClick={() => speakHumanTts(msg.text)}
+                            className="inline-flex items-center gap-1 text-[10px] font-medium text-[#66625c] hover:text-[#151413]"
+                            title="Listen in natural human voice"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                            <span>Listen</span>
+                          </button>
+                        )}
                         {msg.actionNotes?.map((note, idx) => (
                           <span
                             key={idx}
@@ -1257,7 +1276,7 @@ export function AtelierConcierge({
           )}
 
           {/* LIVE VOICE CALLING AGENT MODE */}
-          {mode === 'voice' && (
+          {voiceEnabled && mode === 'voice' && (
             <div className="flex flex-1 flex-col justify-between p-4">
               <div className="flex flex-col items-center border border-[#e8e4dc] bg-[#faf8f5] p-4 text-center">
                 {/* Clean Voice Line Engine Selector */}

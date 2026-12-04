@@ -423,6 +423,9 @@ export default function App() {
           )
           .join('; ');
 
+  const showTextConcierge = conciergeAvailable || import.meta.env.VITE_ATELIER_API !== '1';
+  const liveVoice = conciergeAvailable && import.meta.env.VITE_ATELIER_API === '1';
+
   return (
     <div className="min-h-screen bg-white text-[#151413]">
       <Header
@@ -789,13 +792,14 @@ export default function App() {
         onTrackOrder={handleJumpToTrack}
       />
 
-      {conciergeAvailable && (
+      {showTextConcierge && (
         <AtelierConcierge
           open={conciergeOpen}
           mode={conciergeMode}
           currentRoute={currentRoute}
           currency={currency}
           bagSummary={bagSummary}
+          liveVoice={liveVoice}
           onOpenMode={(m) => {
             setConciergeMode(m);
             setConciergeOpen(true);

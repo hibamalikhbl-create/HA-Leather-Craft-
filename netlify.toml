@@ -1,10 +1,32 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
 # Build command and publish directory stay in the Netlify UI.
-# This file only places the order API in Netlify Functions.
+# This file places the order and atelier APIs in Netlify Functions.
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Forced rewrites, listed before the SPA fallback, so the assistant routes
+# reach their functions instead of index.html. The functions keep the default
+# /.netlify/functions/<name> URL. Order and payment routes use config.path
+# and are unchanged.
+[[redirects]]
+  from = "/api/assistant/chat"
+  to = "/.netlify/functions/assistant-chat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/assistant/transcribe"
+  to = "/.netlify/functions/assistant-transcribe"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/voice/config"
+  to = "/.netlify/functions/voice-config"
+  status = 200
+  force = true
 
 # Clean URLs for the Vite app. This rewrite is not forced, so Netlify
 # still runs serverless functions (/api/orders, /api/payments/create-intent)
