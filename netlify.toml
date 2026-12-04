@@ -1,0 +1,7 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Build command and publish directory stay in the Netlify UI.
+# This file only places the order API in Netlify Functions.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
