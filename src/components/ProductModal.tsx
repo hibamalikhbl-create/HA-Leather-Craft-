@@ -17,6 +17,8 @@ function getPictureLabel(src: string, index: number): string {
     return `Pic ${index + 1} · Inner Suede & Harness`;
   }
   if (
+    lower.includes('-inner') ||
+    lower.includes('_inner') ||
     lower.includes('_open') ||
     lower.includes('interior') ||
     lower.includes('_zips') ||
