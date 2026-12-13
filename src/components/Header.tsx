@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, PhoneCall, ShoppingBag, X } from 'lucide-react';
 import type { Currency, PageRoute } from '../types.ts';
 
@@ -36,6 +36,19 @@ export function Header({
   showConcierge = false,
 }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [shopPulse, setShopPulse] = useState(0);
+  const skipRoutePulse = useRef(true);
+
+  // Replay the border pop on first paint (via mount) and again whenever Shop opens.
+  useEffect(() => {
+    if (skipRoutePulse.current) {
+      skipRoutePulse.current = false;
+      return;
+    }
+    if (currentRoute === '/shop') {
+      setShopPulse((n) => n + 1);
+    }
+  }, [currentRoute]);
 
   const handleLinkClick = (e: React.MouseEvent, route: PageRoute) => {
     e.preventDefault();
@@ -70,6 +83,20 @@ export function Header({
         >
           {NAV_ITEMS.map((item) => {
             const active = currentRoute === item.route;
+            if (item.route === '/shop') {
+              return (
+                <a
+                  key={`shop-${shopPulse}`}
+                  href={item.route}
+                  onClick={(e) => handleLinkClick(e, item.route)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`ha-shop-link ha-shop-link--bar${active ? ' is-active' : ''}`}
+                >
+                  <span className="ha-shop-link__sheen" aria-hidden="true" />
+                  <span className="ha-shop-link__label">{item.label}</span>
+                </a>
+              );
+            }
             return (
               <a
                 key={item.route}
@@ -157,11 +184,27 @@ export function Header({
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const active = currentRoute === item.route;
+              if (item.route === '/shop') {
+                return (
+                  <a
+                    key={`shop-m-${shopPulse}`}
+                    href={item.route}
+                    onClick={(e) => handleLinkClick(e, item.route)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`ha-shop-link ha-shop-link--row${active ? ' is-active' : ''}`}
+                  >
+                    <span className="ha-shop-link__sheen" aria-hidden="true" />
+                    <span className="ha-shop-link__label">{item.label}</span>
+                    {active && <span className="ha-shop-link__meta">Active</span>}
+                  </a>
+                );
+              }
               return (
                 <a
                   key={item.route}
                   href={item.route}
                   onClick={(e) => handleLinkClick(e, item.route)}
+                  aria-current={active ? 'page' : undefined}
                   className={`flex min-h-[42px] items-center justify-between px-2 text-[14px] ${
                     active ? 'bg-[#faf8f5] font-semibold text-[#151413]' : 'text-[#66625c]'
                   }`}
