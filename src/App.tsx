@@ -12,6 +12,7 @@ import { Header } from './components/Header.tsx';
 import { HeritageAboutSection } from './components/HeritageAboutSection.tsx';
 import { HomeHero } from './components/HomeHero.tsx';
 import { LookbookSection } from './components/LookbookSection.tsx';
+import { NewYearOffer } from './components/NewYearOffer.tsx';
 import { OrderTrackingSection } from './components/OrderTrackingSection.tsx';
 import { ProductModal } from './components/ProductModal.tsx';
 import { RunwaySection } from './components/RunwaySection.tsx';
@@ -855,6 +856,8 @@ export default function App() {
         onAddItem={(item, msg) => addItemsToBag([item], msg)}
         onSendToCustomLook={handleSendProductToCustomLook}
       />
+
+      <NewYearOffer currentRoute={currentRoute} onShop={() => navigate('/shop', 'shop')} />
 
       {/* Live Status Toast */}
       <div
