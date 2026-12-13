@@ -16,6 +16,7 @@ export type ProductCategory =
   | 'Aprons'
   | 'Finery Bags'
   | 'Eid Special'
+  | 'Gift Sets'
   | 'Jackets & Coats';
 
 export interface Product {

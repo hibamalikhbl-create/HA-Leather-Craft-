@@ -94,6 +94,10 @@ const CATEGORY_ALIASES: { phrase: string; category: ProductCategory }[] = [
   { phrase: 'belts', category: 'Belts' },
   { phrase: 'belt', category: 'Belts' },
   { phrase: 'eid', category: 'Eid Special' },
+  { phrase: 'gift sets', category: 'Gift Sets' },
+  { phrase: 'gift set', category: 'Gift Sets' },
+  { phrase: 'gift boxes', category: 'Gift Sets' },
+  { phrase: 'gift box', category: 'Gift Sets' },
 ];
 
 function norm(value: string): string {
