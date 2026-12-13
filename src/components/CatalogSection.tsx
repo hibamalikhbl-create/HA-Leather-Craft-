@@ -88,7 +88,7 @@ export function CatalogSection({
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="mb-10 flex items-center gap-2 overflow-x-auto pb-2">
+        <div className="mb-10 flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-2">
           {PRODUCT_CATEGORIES.map((cat) => {
             const active = selectedCategory === cat;
             return (
@@ -128,7 +128,7 @@ export function CatalogSection({
               return (
                 <article
                   key={product.id}
-                  className="group flex flex-col border border-[#e8e4dc] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#151413]"
+                  className="group flex min-w-0 flex-col border border-[#e8e4dc] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#151413]"
                 >
                   <button
                     type="button"
@@ -208,7 +208,7 @@ export function CatalogSection({
                         <button
                           type="button"
                           onClick={() => onInspectProduct(product)}
-                          className="text-left hover:underline hover:underline-offset-4"
+                          className="whitespace-normal text-left hover:underline hover:underline-offset-4"
                         >
                           {product.name}
                         </button>

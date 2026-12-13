@@ -7,7 +7,7 @@ interface HeaderProps {
   bagCount: number;
   currency: Currency;
   onNavigate: (route: PageRoute) => void;
-  onToggleCurrency: () => void;
+  onSelectCurrency: (currency: Currency) => void;
   onOpenBag: () => void;
   onOpenConcierge: (mode: 'chat' | 'voice') => void;
   showConcierge?: boolean;
@@ -23,12 +23,14 @@ const NAV_ITEMS: { label: string; route: PageRoute }[] = [
   { label: 'Contact', route: '/contact' },
 ];
 
+const CURRENCIES: Currency[] = ['PKR', 'USD'];
+
 export function Header({
   currentRoute,
   bagCount,
   currency,
   onNavigate,
-  onToggleCurrency,
+  onSelectCurrency,
   onOpenBag,
   onOpenConcierge,
   showConcierge = false,
@@ -43,7 +45,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#dedad2] bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-6 px-6 lg:px-12">
+      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:gap-6 lg:px-12">
         {/* Zone 1: Brand Wordmark */}
         <a
           href="/"
@@ -55,7 +57,7 @@ export function Header({
             src="/assets/ha/logo-wordmark.png"
             alt="HA Leather Craft"
             referrerPolicy="no-referrer"
-            className="h-11 w-auto object-contain"
+            className="h-8 w-auto object-contain sm:h-11"
           />
         </a>
 
@@ -85,15 +87,31 @@ export function Header({
         </nav>
 
         {/* Zone 3: Currency, Live Call Agent, Bag, Mobile Menu */}
-        <div className="flex shrink-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onToggleCurrency}
-            aria-label={`Switch currency (currently ${currency})`}
-            className="whitespace-nowrap shrink-0 px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-[#66625c] transition-colors hover:text-[#151413]"
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div
+            role="group"
+            aria-label="Currency"
+            className="inline-flex shrink-0 overflow-hidden border border-[#cfc8bc] bg-[#faf8f5]"
           >
-            {currency}
-          </button>
+            {CURRENCIES.map((code) => {
+              const active = currency === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectCurrency(code)}
+                  className={`min-h-[40px] min-w-[40px] px-2 text-[11px] font-semibold tracking-[0.1em] transition-colors sm:min-w-[52px] sm:px-3 sm:text-[12px] sm:tracking-[0.12em] ${
+                    active
+                      ? 'bg-[#2a110e] text-white'
+                      : 'text-[#66625c] hover:bg-white hover:text-[#151413]'
+                  }`}
+                >
+                  {code}
+                </button>
+              );
+            })}
+          </div>
 
           {showConcierge && (
             <button
@@ -110,7 +128,7 @@ export function Header({
             type="button"
             onClick={onOpenBag}
             aria-label="Open shopping bag"
-            className="inline-flex min-h-[42px] whitespace-nowrap shrink-0 items-center gap-2.5 bg-[#151413] px-5 py-2.5 text-[12px] font-medium tracking-[0.04em] text-white transition-all duration-200 hover:bg-[#2a110e]"
+            className="inline-flex min-h-[40px] whitespace-nowrap shrink-0 items-center gap-1.5 bg-[#151413] px-3 py-2 text-[12px] font-medium tracking-[0.04em] text-white transition-all duration-200 hover:bg-[#2a110e] sm:min-h-[42px] sm:gap-2.5 sm:px-5 sm:py-2.5"
           >
             <ShoppingBag className="h-4 w-4 stroke-[1.5]" />
             <span>Bag</span>

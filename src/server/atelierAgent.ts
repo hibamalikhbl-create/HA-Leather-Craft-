@@ -172,7 +172,7 @@ export const ATELIER_TOOL_DECLARATIONS: FunctionDeclaration[] = [
         category: {
           type: Type.STRING,
           description:
-            'Optional exact category: Pouches, Clutches, Jackets & Coats, Backpacks, Briefcases, Hand Bags, Finery Bags, Men Wallets, Card Cases, Accessories, Aprons, Eid Special.',
+            'Optional exact category: Pouches, Clutches, Jackets & Coats, Backpacks, Laptop Bags, Sling Bags, Travel Bags, Hand Bags, Finery Bags, Men Wallets, Card Cases, Belts, Accessories, Aprons, Eid Special.',
         },
         maxPkr: {
           type: Type.NUMBER,
