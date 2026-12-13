@@ -246,6 +246,8 @@ export function OrderTrackingSection({
                     <img
                       src={item.image}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-12 w-10 bg-[#f4f1ec] object-contain p-1 mix-blend-multiply"
                     />
                     <div className="min-w-0 flex-1">

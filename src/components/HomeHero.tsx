@@ -226,6 +226,8 @@ export function HomeHero({
               <img
                 src="/src/assets/images/ha_leather_atelier_hero_1795881330765.jpg"
                 alt="HA Leather Craft full-grain cowhide tote bag, glazed croco tote, burgundy wallet, and artisan stitching awl"
+                loading="eager"
+                fetchPriority="high"
                 className="h-full w-full object-cover"
               />
             </div>
@@ -353,6 +355,7 @@ export function HomeHero({
                       alt={product.seoTitle || product.name}
                       referrerPolicy="no-referrer"
                       loading="lazy"
+                      decoding="async"
                       className={`h-full w-full transition-transform duration-700 group-hover:scale-105 ${
                         product.imageFit === 'cover'
                           ? 'object-cover object-top'
@@ -427,6 +430,8 @@ export function HomeHero({
                 src={hintLook.modelImage}
                 alt={hintLook.name}
                 referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover object-top"
               />
             </div>
@@ -463,6 +468,8 @@ export function HomeHero({
                 src={heroLookbook.heroImage}
                 alt={heroLookbook.seoTitle}
                 referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover object-top"
               />
             </div>
@@ -607,6 +614,7 @@ export function HomeHero({
                   alt={reel.title}
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
@@ -650,6 +658,7 @@ export function HomeHero({
                   alt={post.alt}
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-contain p-2.5 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                 />
               </a>

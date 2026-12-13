@@ -20,6 +20,8 @@ export function CatalogSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [hoverReady, setHoverReady] = useState<Record<string, boolean>>({});
+  const [secondaryLoaded, setSecondaryLoaded] = useState<Record<string, boolean>>({});
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -133,6 +135,18 @@ export function CatalogSection({
                   <button
                     type="button"
                     onClick={() => onInspectProduct(product)}
+                    onMouseEnter={() => {
+                      if (!secondarySrc) return;
+                      setHoverReady((prev) =>
+                        prev[product.id] ? prev : { ...prev, [product.id]: true }
+                      );
+                    }}
+                    onFocus={() => {
+                      if (!secondarySrc) return;
+                      setHoverReady((prev) =>
+                        prev[product.id] ? prev : { ...prev, [product.id]: true }
+                      );
+                    }}
                     className="relative aspect-[4/5] w-full overflow-hidden border-b border-[#ece8df] bg-white text-left"
                   >
                     {failedImages[product.image] ? (
@@ -147,11 +161,12 @@ export function CatalogSection({
                           alt={product.seoTitle || product.name}
                           referrerPolicy="no-referrer"
                           loading="lazy"
+                          decoding="async"
                           onError={() =>
                             setFailedImages((prev) => ({ ...prev, [product.image]: true }))
                           }
                           className={`h-full w-full transition-all duration-500 ${
-                            secondarySrc && !failedImages[secondarySrc]
+                            secondaryLoaded[product.id]
                               ? 'group-hover:opacity-0'
                               : 'group-hover:scale-105'
                           } ${
@@ -160,12 +175,18 @@ export function CatalogSection({
                               : 'object-contain p-5 mix-blend-multiply'
                           }`}
                         />
-                        {secondarySrc && !failedImages[secondarySrc] && (
+                        {secondarySrc && hoverReady[product.id] && !failedImages[secondarySrc] && (
                           <img
                             src={secondarySrc}
                             alt={`${product.seoTitle || product.name} — Inner & Alternate View`}
                             referrerPolicy="no-referrer"
                             loading="lazy"
+                            decoding="async"
+                            onLoad={() =>
+                              setSecondaryLoaded((prev) =>
+                                prev[product.id] ? prev : { ...prev, [product.id]: true }
+                              )
+                            }
                             onError={() =>
                               setFailedImages((prev) => ({ ...prev, [secondarySrc]: true }))
                             }

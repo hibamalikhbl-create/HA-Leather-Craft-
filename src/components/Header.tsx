@@ -57,6 +57,8 @@ export function Header({
             src="/assets/ha/logo-wordmark.png"
             alt="HA Leather Craft"
             referrerPolicy="no-referrer"
+            loading="eager"
+            decoding="async"
             className="h-8 w-auto object-contain sm:h-11"
           />
         </a>

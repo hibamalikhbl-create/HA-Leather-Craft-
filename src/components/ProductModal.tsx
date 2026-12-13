@@ -175,6 +175,8 @@ export function ProductModal({
                 src={activeSrc}
                 alt={`${product.seoTitle || product.name} — Picture ${activeIndex + 1}`}
                 referrerPolicy="no-referrer"
+                loading="eager"
+                decoding="async"
                 className="max-h-full max-w-full object-contain p-2"
               />
 
@@ -230,6 +232,8 @@ export function ProductModal({
                         src={imgSrc}
                         alt={`${product.name} Picture ${idx + 1}`}
                         referrerPolicy="no-referrer"
+                        loading={idx === activeIndex ? 'eager' : 'lazy'}
+                        decoding="async"
                         className="h-full w-full object-contain"
                       />
                     </div>

@@ -500,6 +500,8 @@ export function CheckoutModal({
                     <img
                       src={item.image}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-12 w-10 shrink-0 bg-white object-contain p-1 mix-blend-multiply"
                     />
                     <div className="min-w-0 flex-1">

@@ -193,7 +193,8 @@ export function LookbookSection({
                         src={displaySrc}
                         alt={project.seoTitle}
                         referrerPolicy="no-referrer"
-                        loading={index < 2 ? 'eager' : 'lazy'}
+                        loading="lazy"
+                        decoding="async"
                         onError={() => setFailedSrcs((prev) => ({ ...prev, [displaySrc]: true }))}
                         className={`h-full w-full transition-transform duration-700 hover:scale-[1.03] ${
                           packshot
@@ -312,6 +313,8 @@ export function LookbookSection({
                                     src={prod.image}
                                     alt={prod.seoTitle || prod.name}
                                     referrerPolicy="no-referrer"
+                                    loading="lazy"
+                                    decoding="async"
                                     className={`h-full w-full ${
                                       isCover
                                         ? 'object-cover object-top'
@@ -460,6 +463,8 @@ export function LookbookSection({
                   src={lightboxProject.heroImage}
                   alt={lightboxProject.seoTitle}
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-[65vh] w-full object-contain"
                 />
               </div>
@@ -469,6 +474,8 @@ export function LookbookSection({
                     src={lightboxProject.secondaryImage}
                     alt={`${lightboxProject.title} companion view`}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="max-h-[65vh] w-full object-contain"
                   />
                 </div>

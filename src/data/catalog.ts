@@ -625,7 +625,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 13500,
     usd: 48,
     image: '/src/assets/images/prod_noir_goldclasp_handbag_1795974655953.jpg',
-    cutoutImage: '/assets/cutouts/noir-goldclasp-handbag.png',
+    cutoutImage: '/assets/cutouts/noir-goldclasp-handbag.webp',
     galleryImages: [
       '/src/assets/images/prod_noir_goldclasp_handbag_1795974655953.jpg',
       '/src/assets/images/noir_handbag_back_white_1796046158003.jpg',
@@ -652,7 +652,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 9500,
     usd: 34,
     image: '/src/assets/images/prod_cerulean_crescent_bag_1795974656629.jpg',
-    cutoutImage: '/assets/cutouts/cerulean-crescent-bag.png',
+    cutoutImage: '/assets/cutouts/cerulean-crescent-bag.webp',
     galleryImages: [
       '/src/assets/images/prod_cerulean_crescent_bag_1795974656629.jpg',
       '/src/assets/images/cerulean_bag_front_white_1796046152384.jpg',
@@ -678,7 +678,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 8800,
     usd: 31,
     image: '/assets/aistudio/WhatsApp_Image_2026-11-28_at_9.29.49_PM_fbd825f5.jpeg',
-    cutoutImage: '/assets/cutouts/espresso-pebble-crossbody.png',
+    cutoutImage: '/assets/cutouts/espresso-pebble-crossbody.webp',
     galleryImages: [
       '/assets/aistudio/WhatsApp_Image_2026-11-28_at_9.29.49_PM_fbd825f5.jpeg',
       '/assets/clean/espresso_back_white.jpg',
@@ -705,7 +705,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 9200,
     usd: 33,
     image: '/assets/clean/noir_triplezip_back.jpg',
-    cutoutImage: '/assets/cutouts/noir-triplezip-crossbody.png',
+    cutoutImage: '/assets/cutouts/noir-triplezip-crossbody.webp',
     galleryImages: [
       '/assets/clean/noir_triplezip_back.jpg',
       '/assets/aistudio/WhatsApp_Image_2026-11-28_at_9.30.15_PM_212dedc0.jpeg',
@@ -736,7 +736,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 8500,
     usd: 30,
     image: '/assets/clean/tan_crossbody_clean.jpg',
-    cutoutImage: '/assets/cutouts/tan-everyday-crossbody.png',
+    cutoutImage: '/assets/cutouts/tan-everyday-crossbody.webp',
     galleryImages: [
       '/assets/clean/tan_crossbody_clean.jpg',
       '/assets/clean/tan_open_clean.jpg',
@@ -761,7 +761,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 14500,
     usd: 52,
     image: '/assets/clean/oxblood_tote_front.jpg',
-    cutoutImage: '/assets/cutouts/oxblood-ha-tote.png',
+    cutoutImage: '/assets/cutouts/oxblood-ha-tote.webp',
     galleryImages: [
       '/assets/clean/oxblood_tote_front.jpg',
       '/assets/clean/oxblood_tote_open.jpg',
@@ -1097,7 +1097,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 22500,
     usd: 80,
     image: '/src/assets/images/prod_carbon_executive_briefcase_1795974657091.jpg',
-    cutoutImage: '/assets/cutouts/carbon-cc5327-briefcase.png',
+    cutoutImage: '/assets/cutouts/carbon-cc5327-briefcase.webp',
     galleryImages: [
       '/src/assets/images/prod_carbon_executive_briefcase_1795974657091.jpg',
       '/assets/clean/cc5327_front.jpg',
@@ -1125,7 +1125,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 24500,
     usd: 88,
     image: '/assets/clean/cognac_satchel_white.jpg',
-    cutoutImage: '/assets/cutouts/cognac-ha-satchel.png',
+    cutoutImage: '/assets/cutouts/cognac-ha-satchel.webp',
     galleryImages: ['/assets/clean/cognac_satchel_white.jpg'],
     imageFit: 'contain',
     description:
@@ -1176,7 +1176,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 4200,
     usd: 15,
     image: '/src/assets/images/prod_chestnut_oval_wallet_1795974656194.jpg',
-    cutoutImage: '/assets/cutouts/chestnut-ha-oval-wallet.png',
+    cutoutImage: '/assets/cutouts/chestnut-ha-oval-wallet.webp',
     galleryImages: [
       '/src/assets/images/prod_chestnut_oval_wallet_1795974656194.jpg',
       '/assets/ha/framed/chestnut-snap-open.webp',
@@ -1203,7 +1203,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 4500,
     usd: 16,
     image: '/src/assets/images/prod_noir_tab_organizer_1795974655818.jpg',
-    cutoutImage: '/assets/cutouts/noir-ha-tab-organizer.png',
+    cutoutImage: '/assets/cutouts/noir-ha-tab-organizer.webp',
     galleryImages: ['/src/assets/images/prod_noir_tab_organizer_1795974655818.jpg'],
     imageFit: 'contain',
     description:
@@ -1249,7 +1249,7 @@ const RAW_PRODUCTS: Product[] = [
     pkr: 4800,
     usd: 17,
     image: '/assets/clean/ivory_belt_white.jpg',
-    cutoutImage: '/assets/cutouts/ivory-silver-dress-belt.png',
+    cutoutImage: '/assets/cutouts/ivory-silver-dress-belt.webp',
     galleryImages: ['/assets/clean/ivory_belt_white.jpg'],
     imageFit: 'contain',
     description:

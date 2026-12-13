@@ -97,6 +97,8 @@ export function BagDrawer({
                         src={item.image}
                         alt={item.name}
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className={`h-full w-full ${
                           isCover
                             ? 'object-cover object-top'

@@ -779,6 +779,8 @@ export function RunwaySection({
             src={getProductCutoutSrc(swappedBag)}
             alt={swappedBag.name}
             draggable={false}
+            loading="lazy"
+            decoding="async"
           />
         </span>
       </>
@@ -860,7 +862,8 @@ export function RunwaySection({
                             src={look.modelImage}
                             alt={look.name}
                             draggable={false}
-                            loading={bodyIdx < TOTAL_LOOKS ? 'eager' : 'lazy'}
+                            loading="lazy"
+                            decoding="async"
                             className="rw__base-model"
                           />
                           {renderBagOverlay(look, swappedBag)}
@@ -905,6 +908,8 @@ export function RunwaySection({
                             src={look.modelImage}
                             alt={look.name}
                             draggable={false}
+                            loading="lazy"
+                            decoding="async"
                             className="rw__base-model"
                           />
                           {renderBagOverlay(look, swappedBag)}
@@ -1088,6 +1093,8 @@ export function RunwaySection({
                     <img
                       src={activeLook.modelImage}
                       alt={activeLook.name}
+                      loading="lazy"
+                      decoding="async"
                       className="rw__base-model"
                     />
                     {renderBagOverlay(activeLook, activeSwappedBag)}
@@ -1229,6 +1236,7 @@ export function RunwaySection({
                             alt={product.seoTitle || product.name}
                             referrerPolicy="no-referrer"
                             loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-contain p-1.5 mix-blend-multiply transition-transform duration-700 hover:scale-105"
                           />
                           <span
