@@ -87,8 +87,10 @@ export function HeritageAboutSection({ onNavigate }: HeritageAboutSectionProps) 
           <div className="relative">
             <div className="overflow-hidden border border-[#dedad2] bg-[#faf8f5]">
               <img
-                src="/assets/ha/founder-asif.png"
+                src="/assets/ha/founder-asif.jpg"
                 alt="Humaira Asif — Founder, HA Leather Craft"
+                loading="lazy"
+                decoding="async"
                 className="aspect-[3/4] w-full object-cover object-top"
               />
             </div>
@@ -189,6 +191,8 @@ export function HeritageAboutSection({ onNavigate }: HeritageAboutSectionProps) 
             <img
               src="/assets/ha/8590.webp"
               alt="Croco Tote Bag — Maroon Edition"
+              loading="lazy"
+              decoding="async"
               className="mx-auto h-28 w-28 bg-white object-contain p-2"
             />
           </div>

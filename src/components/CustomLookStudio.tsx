@@ -318,6 +318,8 @@ export function CustomLookStudio({
                     <img
                       src={lk.modelImage}
                       alt={lk.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover object-top"
                     />
                   </button>
@@ -332,6 +334,8 @@ export function CustomLookStudio({
                 <img
                   src={baseLook.modelImage}
                   alt={baseLook.name}
+                  loading="lazy"
+                  decoding="async"
                   className="rw__base-model h-full w-full object-contain object-bottom"
                 />
                 {isBagOverlayActive && (
@@ -361,6 +365,8 @@ export function CustomLookStudio({
                         src={getProductCutoutSrc(selectedBag)}
                         alt={selectedBag.name}
                         draggable={false}
+                        loading="lazy"
+                        decoding="async"
                       />
                     </span>
                     <button
@@ -402,6 +408,8 @@ export function CustomLookStudio({
                       <img
                         src={product.image}
                         alt={product.name}
+                        loading="lazy"
+                        decoding="async"
                         className="h-12 w-12 object-contain mix-blend-multiply"
                       />
                     </button>
@@ -716,6 +724,7 @@ export function CustomLookStudio({
                             alt={prod.seoTitle || prod.name}
                             referrerPolicy="no-referrer"
                             loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-contain p-3 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                           />
                           {prod.soldOut && (
@@ -821,6 +830,8 @@ export function CustomLookStudio({
                                     key={item.id}
                                     src={item.image}
                                     alt={item.name}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="h-12 w-12 border border-[#dedad2] bg-white object-contain p-1 mix-blend-multiply"
                                   />
                                 )

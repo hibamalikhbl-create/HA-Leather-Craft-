@@ -13,6 +13,33 @@ export default defineConfig(() => {
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
       {
+        name: 'keep-hero-image-url',
+        apply: 'build',
+        closeBundle(): void {
+          // Vite rewrites the hero path inside index.html to a hashed file.
+          // The <img> keeps /src/assets/images/..., so restore that URL in
+          // the published HTML and drop the unused hashed copy.
+          const href = '/src/assets/images/ha_leather_atelier_hero_1795881330765.jpg';
+          const distDir = path.resolve(__dirname, 'dist');
+          const indexFile = path.join(distDir, 'index.html');
+          if (fs.existsSync(indexFile)) {
+            const html = fs.readFileSync(indexFile, 'utf8');
+            const restored = html.replace(
+              /\/assets\/ha_leather_atelier_hero_[^"']+\.jpg/g,
+              href,
+            );
+            if (restored !== html) fs.writeFileSync(indexFile, restored);
+          }
+          const hashedDir = path.join(distDir, 'assets');
+          if (!fs.existsSync(hashedDir)) return;
+          for (const name of fs.readdirSync(hashedDir)) {
+            if (name.startsWith('ha_leather_atelier_hero_') && name.endsWith('.jpg')) {
+              fs.unlinkSync(path.join(hashedDir, name));
+            }
+          }
+        },
+      },
+      {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {

@@ -541,6 +541,8 @@ export default function App() {
               <img
                 src="/assets/ha/logo-wordmark.png"
                 alt="HA Leather Craft"
+                loading="lazy"
+                decoding="async"
                 className="h-10 w-auto object-contain"
               />
               <p className="mt-4 max-w-xs text-[13px] leading-relaxed text-[#66625c]">
