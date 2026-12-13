@@ -30,6 +30,17 @@ import type {
 const BAG_STORAGE_KEY = 'ha-leather-bag-v1';
 const ORDERS_STORAGE_KEY = 'ha-leather-recent-orders-v1';
 const LOOKS_STORAGE_KEY = 'ha-leather-saved-looks-v1';
+const CURRENCY_STORAGE_KEY = 'ha-leather-currency-v1';
+
+function readStoredCurrency(): Currency | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
+    return stored === 'PKR' || stored === 'USD' ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 const ROUTE_SEO: Record<PageRoute, { title: string; description: string }> = {
   '/': {
@@ -90,6 +101,8 @@ export default function App() {
   const [currentRoute, setCurrentRoute] = useState<PageRoute>(() =>
     parsePathname(window.location.pathname)
   );
+  // Stable default for the first paint so server and client markup match.
+  // A saved choice is applied after mount, then written only when the visitor picks one.
   const [currency, setCurrency] = useState<Currency>('USD');
   const [bagItems, setBagItems] = useState<CartItem[]>(() => {
     try {
@@ -166,6 +179,20 @@ export default function App() {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    const stored = readStoredCurrency();
+    if (stored) setCurrency(stored);
+  }, []);
+
+  const selectCurrency = useCallback((next: Currency) => {
+    setCurrency(next);
+    try {
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, next);
+    } catch {
+      // ignore private-mode or quota errors
+    }
   }, []);
 
   // Keep SEO document title, meta description & canonical URL synchronized per route
@@ -433,7 +460,7 @@ export default function App() {
         bagCount={bagCount}
         currency={currency}
         onNavigate={(r) => navigate(r)}
-        onToggleCurrency={() => setCurrency((c) => (c === 'USD' ? 'PKR' : 'USD'))}
+        onSelectCurrency={selectCurrency}
         onOpenBag={() => setBagOpen(true)}
         onOpenConcierge={openConcierge}
         showConcierge={conciergeAvailable}

@@ -16,11 +16,14 @@ export const PRODUCT_CATEGORIES: ('All' | ProductCategory)[] = [
   'Clutches',
   'Jackets & Coats',
   'Backpacks',
-  'Briefcases',
+  'Laptop Bags',
+  'Sling Bags',
+  'Travel Bags',
   'Hand Bags',
   'Finery Bags',
   'Men Wallets',
   'Card Cases',
+  'Belts',
   'Accessories',
   'Aprons',
   'Eid Special',
@@ -777,14 +780,58 @@ const RAW_PRODUCTS: Product[] = [
     customSlot: 'bag',
   },
 
-  // === EXECUTIVE BRIEFCASES & TRAVEL (3) ===
+  // === LAPTOP BAGS ===
+  {
+    id: 'sandstorm-navy-soft-laptop-bag',
+    name: 'Sandstorm Navy Soft Leather Laptop Bag',
+    seoTitle: 'Sandstorm Navy Blue Full-Grain Pebbled Soft Leather Laptop Bag 15.6-Inch | HA Leather Craft',
+    seoCaption:
+      'Unisex briefcase-style laptop bag in navy blue full-grain pebbled soft leather, sized to fit up to a 15.6-inch laptop, with a detachable shoulder strap.',
+    category: 'Laptop Bags',
+    leatherGrade: 'Navy Full-Grain Pebbled Soft Leather',
+    pkr: 23500,
+    usd: 84,
+    image: '/assets/ha/ig/navy-soft-laptop-bag.jpg',
+    galleryImages: ['/assets/ha/ig/navy-soft-laptop-bag.jpg'],
+    imageFit: 'cover',
+    description:
+      'Navy blue full-grain pebbled soft leather, unisex briefcase-style laptop bag, fits up to 15.6" laptop, detachable strap.',
+    optionLabel: 'Edition',
+    options: ['15.6-Inch Laptop', 'With Detachable Strap', 'Custom Monogram'],
+    finishes: ['Signature Hide'],
+    tag: 'New',
+    supportsMonogram: true,
+    customSlot: 'bag',
+  },
+  {
+    id: 'sandstorm-taupe-soft-laptop-bag',
+    name: 'Sandstorm Taupe Soft Leather Laptop Bag',
+    seoTitle: 'Sandstorm Taupe Brown Full-Grain Pebbled Soft Leather Laptop Bag 15.6-Inch | HA Leather Craft',
+    seoCaption:
+      'Unisex briefcase-style laptop bag in taupe brown full-grain pebbled soft leather, sized to fit up to a 15.6-inch laptop, with a detachable shoulder strap.',
+    category: 'Laptop Bags',
+    leatherGrade: 'Taupe Full-Grain Pebbled Soft Leather',
+    pkr: 23500,
+    usd: 84,
+    image: '/assets/ha/ig/taupe-soft-laptop-bag.jpg',
+    galleryImages: ['/assets/ha/ig/taupe-soft-laptop-bag.jpg'],
+    imageFit: 'cover',
+    description:
+      'Taupe brown full-grain pebbled soft leather, unisex briefcase-style laptop bag, fits up to 15.6" laptop, detachable strap.',
+    optionLabel: 'Edition',
+    options: ['15.6-Inch Laptop', 'With Detachable Strap', 'Custom Monogram'],
+    finishes: ['Espresso Chestnut', 'Cognac Saddle'],
+    tag: 'New',
+    supportsMonogram: true,
+    customSlot: 'bag',
+  },
   {
     id: 'carbon-cc5327-briefcase',
     name: 'Carbon Carry Executive Pebbled Briefcase (CC-5327)',
     seoTitle: 'Carbon Black Pebbled Leather Executive 15-Inch Laptop Briefcase CC-5327 | HA Leather Craft',
     seoCaption:
       'Structured executive attaché briefcase (SKU CC-5327) hand-crafted in carbon black pebbled cowhide featuring brushed chrome push-lock closure, matching leather luggage tag, padded 15-inch laptop sleeve, and rear trolley zip.',
-    category: 'Briefcases',
+    category: 'Laptop Bags',
     leatherGrade: 'Heavyweight Pebbled Top-Grain Cowhide',
     pkr: 22500,
     usd: 80,
@@ -812,7 +859,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Hand-Burnished Cognac Saddle Leather Two-Buckle Briefcase Satchel HA Crest | HA Leather Craft',
     seoCaption:
       'Heirloom vegetable-tanned cognac full-grain leather messenger satchel stamped with blind-debossed HA crest, solid antique brass twin roller buckles, waxed cream contrast saddle stitching, and side D-ring shoulder anchors.',
-    category: 'Briefcases',
+    category: 'Laptop Bags',
     leatherGrade: 'Vegetable-Tanned Full-Grain Saddle Hide',
     pkr: 24500,
     usd: 88,
@@ -835,7 +882,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Cognac Full-Grain Smooth Calfskin Cabin Weekender Overnight Duffel Bag | HA Leather Craft',
     seoCaption:
       'Hand-built cognac smooth full-grain cowhide cabin duffel bag featuring a wide-access zippered main compartment, ventilated side-zip shoe bay, reinforced rolled leather handles, and detachable padded shoulder strap.',
-    category: 'Briefcases',
+    category: 'Travel Bags',
     leatherGrade: 'Vegetable-Tanned Full-Grain Cabin Hide',
     pkr: 28500,
     usd: 102,
@@ -863,7 +910,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Chestnut Smooth Leather Compact Snap Wallet with Gold Oval Plaque HA Foil | HA Leather Craft',
     seoCaption:
       'Hand-stitched chestnut smooth calfskin compact flap wallet accented with a brushed-gold oval medallion, delicate gold-foil HA monogram crest, and dual interior card and billfold pockets.',
-    category: 'Card Cases',
+    category: 'Men Wallets',
     leatherGrade: 'Full-Grain Smooth Chestnut Calfskin',
     pkr: 4200,
     usd: 15,
@@ -890,7 +937,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Obsidian Black Crossgrain Leather Tab-Snap Card & Passport Organizer Wallet | HA Leather Craft',
     seoCaption:
       'Slim vertical card and passport organizer in scratch-resistant black crossgrain calfskin with wraparound stitched strap tab, gold dome snap closure, and debossed HA foil mark.',
-    category: 'Card Cases',
+    category: 'Men Wallets',
     leatherGrade: 'Scratch-Resistant Crossgrain Calfskin',
     pkr: 4500,
     usd: 16,
@@ -936,7 +983,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Ivory Cream Vegetable-Tanned Smooth Leather Dress Belt Silver Buckle | HA Leather Craft',
     seoCaption:
       '32mm solid-core ivory vegetable-tanned calfskin belt finished with tonal edge creasing, double stitched keeper loop, and solid brushed-silver rectangular dress buckle.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: 'Full-Grain Smooth Ivory Bridle Hide',
     pkr: 4800,
     usd: 17,
@@ -959,7 +1006,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: '2-in-1 Reversible Obsidian Black & Espresso Brown Full-Grain Leather Dress Belt | HA Leather Craft',
     seoCaption:
       'Two-sided 35mm reversible full-grain dress leather belt switching effortlessly between smooth Obsidian Black and Espresso Chestnut via a 180-degree twisting brushed gunmetal buckle — cut-to-size trimmable at home.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: 'Double-Faced Smooth Calfskin',
     pkr: 4600,
     usd: 16,
@@ -986,7 +1033,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Reversible Cognac Tan Pebbled & Classic Black Full-Grain Leather Belt Chrome Buckle | HA Leather Craft',
     seoCaption:
       'Versatile dual-face leather belt uniting warm pebbled Cognac-Tan hide on one side with smooth Jet Black leather on the flip side, completed by a mirror-chrome pull-and-turn swivel buckle.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: 'Reversible Pebbled & Smooth Cowhide',
     pkr: 4400,
     usd: 16,
@@ -1012,7 +1059,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Caramel Tan Pebbled Full-Grain Leather Everyday Belt Brushed Pewter Roller Buckle | HA Leather Craft',
     seoCaption:
       'Heavy-cut milled caramel pebbled cowhide belt engineered from a single solid leather strap with tonal stitching, stainless screw-post snap fastener, and contoured brushed-pewter roller buckle.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: 'Milled Pebbled Full-Grain Cowhide',
     pkr: 4200,
     usd: 15,
@@ -1038,7 +1085,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Chestnut Vegetable-Tanned Bridle Leather Casual Belt Twin Keepers Matte Steel | HA Leather Craft',
     seoCaption:
       '38mm vegetable-tanned chestnut bridle hide belt built for selvedge denim and chinos, anchored by twin wide leather keepers, solid brass screw rivets, and a matte gunmetal frame buckle.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: '4mm Vegetable-Tanned Bridle Hide',
     pkr: 4500,
     usd: 16,
@@ -1064,7 +1111,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Honey Saddle Cream Contrast-Stitched Full-Grain Leather Belt Twin Keepers | HA Leather Craft',
     seoCaption:
       'Warm honey saddle cowhide casual belt saddle-stitched end to end in waxed ivory linen thread across twin strap keepers and oblong tongue holes, finished with an antiqued pewter frame buckle.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: 'Full-Grain Saddle Cowhide',
     pkr: 4500,
     usd: 16,
@@ -1430,7 +1477,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Obsidian Black Pebbled Full-Grain Leather Teardrop Crossbody Sling Pack | HA Leather Craft',
     seoCaption:
       'Ergonomic teardrop sling pack crafted in supple black pebbled cowhide featuring dual zippered compartments, diagonal quick-draw pocket, debossed circular HA crest on shoulder yoke, and ambidextrous heavy webbing strap.',
-    category: 'Hand Bags',
+    category: 'Sling Bags',
     leatherGrade: 'Drum-Milled Pebbled Black Cowhide',
     pkr: 8500,
     usd: 30,
@@ -1455,7 +1502,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Espresso Dark Brown Full-Grain Leather Teardrop Crossbody Sling Pack HA Emblem | HA Leather Craft',
     seoCaption:
       'Rich espresso brown full-grain cowhide sling bag stamped with the HA monogram emblem at the upper yoke, built with piped gussets, front slanted passport zip, and breathable contoured back panel.',
-    category: 'Hand Bags',
+    category: 'Sling Bags',
     leatherGrade: 'Full-Grain Pebbled Espresso Cowhide',
     pkr: 8500,
     usd: 30,
@@ -1481,7 +1528,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Cognac Tan Genuine Cowhide Teardrop Crossbody Sling Backpack HA Crest | HA Leather Craft',
     seoCaption:
       'Warm saddle-cognac full-grain cowhide sling backpack contrast-piped in black edge welt, complete with upper blind-embossed HA insignia, twin zippered bays, and heavy-duty quick-adjust strap.',
-    category: 'Hand Bags',
+    category: 'Sling Bags',
     leatherGrade: 'Milled Cognac Saddle Cowhide',
     pkr: 8500,
     usd: 30,
@@ -1505,7 +1552,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Cocoa Taupe Matte Cowhide Crossbody Travel Sling Pack HA Debossed | HA Leather Craft',
     seoCaption:
       'Understated earthy cocoa-taupe soft-grain leather chest bag built with smooth chrome zippers, contrast black leather piping, and ambidextrous clip strap for left or right shoulder carry.',
-    category: 'Hand Bags',
+    category: 'Sling Bags',
     leatherGrade: 'Soft-Milled Cocoa Cowhide',
     pkr: 8500,
     usd: 30,
@@ -1529,7 +1576,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Charcoal Ash Grey Pebbled Cowhide Crossbody Chest Sling Pack HA Stamp | HA Leather Craft',
     seoCaption:
       'Urban slate-charcoal smoke tumbled calfskin sling bag accented with gunmetal/silver zip hardware, upper HA blind stamp, and structured piping.',
-    category: 'Hand Bags',
+    category: 'Sling Bags',
     leatherGrade: 'Milled Charcoal Smoke Cowhide',
     pkr: 8500,
     usd: 30,
@@ -1553,7 +1600,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Oxblood Burgundy Maroon Leather Crossbody Chest Sling Bag HA Patch | HA Leather Craft',
     seoCaption:
       'Deep merlot-oxblood full-grain leather sling pack distinguished by twin HA stamps—at the top yoke and stitched square lower badge—and obsidian black edge piping.',
-    category: 'Hand Bags',
+    category: 'Sling Bags',
     leatherGrade: 'Semi-Aniline Oxblood Cowhide',
     pkr: 8500,
     usd: 30,
@@ -1580,7 +1627,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Espresso Brown Pebbled Full-Grain Leather Rolling Pilot Trolley Laptop Briefcase | HA Leather Craft',
     seoCaption:
       'Heavy-duty aviation-grade espresso pebbled cowhide rolling cabin case built with twin snap-flap bellows pockets, padded leather grab handle with matching luggage tag, concealed zip telescopic aluminum handle, and inline corner wheels.',
-    category: 'Briefcases',
+    category: 'Travel Bags',
     leatherGrade: 'Heavyweight Pebbled Aviation Cowhide',
     pkr: 29500,
     usd: 105,
@@ -1609,7 +1656,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Obsidian Black Pebbled Leather Rolling Flight Crew & Executive Briefcase Trolley | HA Leather Craft',
     seoCaption:
       'Jet-black pebbled full-grain cowhide rolling pilot trolley briefcase featuring expandable dual organizer bays, matching black leather luggage fob, recessed telescopic grip, and reinforced corner casters.',
-    category: 'Briefcases',
+    category: 'Travel Bags',
     leatherGrade: 'Heavyweight Pebbled Black Cowhide',
     pkr: 29500,
     usd: 105,
@@ -1982,7 +2029,7 @@ const RAW_PRODUCTS: Product[] = [
     seoTitle: 'Distressed Chestnut Full-Thickness Bridle Leather Belt HA Crest Tip Matte Pewter Buckle | HA Leather Craft',
     seoCaption:
       '4mm heavyweight waxed chestnut bridle leather belt cut from a single full-grain strap, finished with twin rugged keepers, brushed antique pewter buckle, and HA blind-debossed belt tip.',
-    category: 'Accessories',
+    category: 'Belts',
     leatherGrade: '4mm Heavyweight Distressed Bridle Hide',
     pkr: 4600,
     usd: 16,
@@ -2202,14 +2249,18 @@ const CATEGORY_SORT_PRIORITY: Record<ProductCategory, number> = {
   Clutches: 1,
   'Jackets & Coats': 2,
   Backpacks: 3,
-  Briefcases: 4,
-  'Hand Bags': 5,
-  'Finery Bags': 6,
-  'Men Wallets': 7,
-  'Card Cases': 8,
-  Accessories: 9,
-  Aprons: 10,
-  'Eid Special': 11,
+  'Laptop Bags': 4,
+  'Sling Bags': 5,
+  'Travel Bags': 6,
+  Briefcases: 7,
+  'Hand Bags': 8,
+  'Finery Bags': 9,
+  'Men Wallets': 10,
+  'Card Cases': 11,
+  Belts: 12,
+  Accessories: 13,
+  Aprons: 14,
+  'Eid Special': 15,
 };
 
 export const PRODUCTS: Product[] = [...RAW_PRODUCTS].sort((a, b) => {
