@@ -1205,12 +1205,185 @@
   }
 }
 
+/* ===========================
+   HOLIDAY ANNOUNCEMENT
+   Sits above the sticky navbar. --ha-banner-h is measured so the
+   navbar sticks just beneath it and #shop clears both.
+   =========================== */
+
+.ha-site-header {
+  top: var(--ha-banner-h, 0px);
+}
+
+#shop {
+  scroll-margin-top: calc(var(--ha-banner-h, 0px) + 77px);
+}
+
+.ha-holiday {
+  position: sticky;
+  top: 0;
+  z-index: 41;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem 1.15rem;
+  padding: 0.7rem 3.5rem;
+  padding-top: max(0.7rem, env(safe-area-inset-top));
+  background:
+    radial-gradient(120% 160% at 50% -80%, rgba(230, 213, 184, 0.2), transparent 58%),
+    linear-gradient(180deg, #341612 0%, #2a110e 58%, #1c0d0b 100%);
+  color: #f7f1e8;
+  border-bottom: 1px solid rgba(196, 164, 96, 0.78);
+  box-shadow: inset 0 1px 0 rgba(243, 230, 207, 0.28);
+  animation: ha-holiday-in 0.4s ease;
+}
+
+.ha-holiday__copy {
+  flex: 0 1 52rem;
+  min-width: min(100%, 14rem);
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 13.5px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: #f7f1e8;
+}
+
+.ha-holiday__lead {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.22em;
+  letter-spacing: 0.012em;
+  color: #f3e6cf;
+}
+
+.ha-holiday__lead::before {
+  content: '';
+  display: inline-block;
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-right: 0.55rem;
+  transform: translateY(-0.08em) rotate(45deg);
+  background: linear-gradient(135deg, #f3e6cf 0%, #c4a460 55%, #8c6a32 100%);
+  box-shadow: 0 0 0 1px rgba(243, 230, 207, 0.25);
+  vertical-align: middle;
+}
+
+.ha-holiday__cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.95rem;
+  border: 1px solid rgba(230, 213, 184, 0.92);
+  background: linear-gradient(180deg, #fffdf9 0%, #f6efe3 100%);
+  color: #2a110e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px rgba(168, 128, 62, 0.28),
+    0 8px 18px -14px rgba(21, 20, 19, 0.8);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ha-holiday__cta:hover {
+  background: #fffaf3;
+  border-color: #e6d5b8;
+  color: #1c0d0b;
+}
+
+.ha-holiday__close {
+  position: absolute;
+  top: 50%;
+  right: 0.65rem;
+  transform: translateY(-50%);
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(196, 164, 96, 0.72);
+  background: rgba(28, 13, 11, 0.35);
+  color: #f3e6cf;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ha-holiday__close:hover {
+  border-color: #e6d5b8;
+  background: rgba(246, 239, 228, 0.1);
+  color: #fffdf9;
+}
+
+.ha-holiday__cta:focus-visible,
+.ha-holiday__close:focus-visible {
+  outline: 2px solid #f6efe4;
+  outline-offset: 3px;
+}
+
+@keyframes ha-holiday-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .ha-holiday {
+    justify-content: flex-start;
+    gap: 0.65rem;
+    padding: 0.72rem 2.9rem 0.78rem 0.95rem;
+    padding-top: max(0.72rem, env(safe-area-inset-top));
+  }
+
+  .ha-holiday__copy {
+    flex-basis: 100%;
+    font-size: 12.75px;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .ha-holiday__lead {
+    font-size: 1.22em;
+  }
+
+  .ha-holiday__cta {
+    min-height: 40px;
+    padding: 0 1rem;
+  }
+
+  .ha-holiday__close {
+    top: max(0.55rem, env(safe-area-inset-top));
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ha-shop-link,
   .ha-shop-link::after,
   .ha-shop-link__sheen::before,
   .ha-offer,
-  .ha-offer__panel {
+  .ha-offer__panel,
+  .ha-holiday {
     animation: none !important;
   }
 
@@ -1218,7 +1391,9 @@
   .ha-shop-link:hover,
   .ha-shop-link.is-active,
   .ha-offer__cta,
-  .ha-offer__close {
+  .ha-offer__close,
+  .ha-holiday__cta,
+  .ha-holiday__close {
     transition: none !important;
   }
 
