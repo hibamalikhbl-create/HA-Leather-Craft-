@@ -795,9 +795,9 @@ export default function App() {
 
           <div className="flex flex-col items-start justify-between gap-3 pt-6 text-[12px] text-[#66625c] sm:flex-row sm:items-center">
             <span>
-              © 2026 HA Leather Craft. All rights reserved. Made by{" "}
+              © 2026 HA Leather Craft. All rights reserved. Website &amp; automation by{" "}
               <a
-                href="https://ammarktech.live"
+                href="https://ammarktech.live/?utm_source=haleathercraft&utm_medium=footer_credit"
                 target="_blank"
                 rel="noopener"
                 className="text-[#66625c] hover:underline"
