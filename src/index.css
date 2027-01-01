@@ -890,6 +890,119 @@
   }
 }
 
+.rw-look-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ha-line);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 -8px 24px rgba(21, 20, 19, 0.06);
+}
+
+.rw-look-bar__copy {
+  min-width: 0;
+}
+
+.rw-look-bar__name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.1;
+  color: var(--ha-ink);
+}
+
+.rw-look-bar__price {
+  margin: 3px 0 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--ha-ink);
+}
+
+.rw-look-bar__cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--ha-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.rw-look-bar__cta:hover {
+  background: var(--ha-oxblood);
+}
+
+.rw-look-bar__cta:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+body.has-rw-look-bar {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+body.has-rw-look-bar .atelier-launcher {
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+body.has-rw-look-bar .ha-toast {
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+.atelier-launcher.is-avoiding-bag {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 1025px) {
+  .rw-look-bar {
+    left: 50%;
+    right: auto;
+    width: min(560px, calc(100vw - 48px));
+    transform: translateX(-50%);
+    bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--ha-line);
+  }
+
+  body.has-rw-look-bar {
+    padding-bottom: 88px;
+  }
+
+  body.has-rw-look-bar .rw__sticky {
+    height: calc(var(--rw-frame-h) - 84px);
+    min-height: 480px;
+  }
+
+  body.has-rw-look-bar .atelier-launcher {
+    bottom: 96px;
+  }
+
+  body.has-rw-look-bar .ha-toast {
+    bottom: 96px;
+  }
+}
+
 /* ===========================
    HEADER SHOP — SHINE POP
    Box-shadow and negative margin keep the nav line from shifting.

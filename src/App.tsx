@@ -863,7 +863,7 @@ export default function App() {
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 bg-[#151413] px-5 py-3 text-[12px] font-medium text-white shadow-lg transition-all duration-300 ${
+        className={`ha-toast pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 bg-[#151413] px-5 py-3 text-[12px] font-medium text-white shadow-lg transition-all duration-300 ${
           toast ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
         }`}
       >

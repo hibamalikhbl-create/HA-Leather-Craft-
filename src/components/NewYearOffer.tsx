@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { PageRoute } from '../types.ts';
 
+const SEEN_KEY = 'ha-newyear-offer-seen';
 const DISMISS_KEY = 'ha-newyear-offer-dismissed';
 
 interface NewYearOfferProps {
@@ -8,15 +9,24 @@ interface NewYearOfferProps {
   onShop: () => void;
 }
 
-function readDismissed(): boolean {
+function readSeen(): boolean {
   try {
-    return sessionStorage.getItem(DISMISS_KEY) === '1';
+    return sessionStorage.getItem(SEEN_KEY) === '1' || sessionStorage.getItem(DISMISS_KEY) === '1';
   } catch {
     return false;
   }
 }
 
-export function NewYearOffer({ currentRoute, onShop }: NewYearOfferProps) {
+function markSeen(): void {
+  try {
+    sessionStorage.setItem(SEEN_KEY, '1');
+    sessionStorage.setItem(DISMISS_KEY, '1');
+  } catch {
+    // Ignore private-mode or blocked storage — the popup still closes.
+  }
+}
+
+export function NewYearOffer({ onShop }: NewYearOfferProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const onShopRef = useRef(onShop);
@@ -29,11 +39,7 @@ export function NewYearOffer({ currentRoute, onShop }: NewYearOfferProps) {
   }, [onShop]);
 
   const closeOffer = useCallback(() => {
-    try {
-      sessionStorage.setItem(DISMISS_KEY, '1');
-    } catch {
-      // Ignore private-mode or blocked storage — the popup still closes.
-    }
+    markSeen();
     setOpen(false);
   }, []);
 
@@ -43,17 +49,14 @@ export function NewYearOffer({ currentRoute, onShop }: NewYearOfferProps) {
   }, [closeOffer]);
 
   useEffect(() => {
-    if (readDismissed()) return;
+    if (readSeen()) return;
     const timer = window.setTimeout(() => {
-      if (!readDismissed()) setOpen(true);
+      if (readSeen()) return;
+      markSeen();
+      setOpen(true);
     }, 1000);
     return () => window.clearTimeout(timer);
   }, []);
-
-  useEffect(() => {
-    if (currentRoute !== '/shop' || readDismissed()) return;
-    setOpen(true);
-  }, [currentRoute]);
 
   useEffect(() => {
     if (!open) return;
