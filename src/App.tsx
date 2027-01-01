@@ -9,6 +9,7 @@ import {
   type AgentCustomLookPreset,
 } from './components/CustomLookStudio.tsx';
 import { Header } from './components/Header.tsx';
+import { HolidayBanner } from './components/HolidayBanner.tsx';
 import { HeritageAboutSection } from './components/HeritageAboutSection.tsx';
 import { HomeHero } from './components/HomeHero.tsx';
 import { LookbookSection } from './components/LookbookSection.tsx';
@@ -456,6 +457,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#151413]">
+      <HolidayBanner onShop={() => navigate('/shop', 'shop')} />
+
       <Header
         currentRoute={currentRoute}
         bagCount={bagCount}

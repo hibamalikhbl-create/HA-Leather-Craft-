@@ -39,6 +39,12 @@ export function Header({
   const [shopPulse, setShopPulse] = useState(0);
   const skipRoutePulse = useRef(true);
 
+  useEffect(() => {
+    const closeMenu = () => setMobileOpen(false);
+    window.addEventListener('ha-close-mobile-nav', closeMenu);
+    return () => window.removeEventListener('ha-close-mobile-nav', closeMenu);
+  }, []);
+
   // Replay the border pop on first paint (via mount) and again whenever Shop opens.
   useEffect(() => {
     if (skipRoutePulse.current) {
@@ -57,7 +63,7 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#dedad2] bg-white/95 backdrop-blur-md">
+    <header className="ha-site-header sticky z-40 border-b border-[#dedad2] bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:gap-6 lg:px-12">
         {/* Zone 1: Brand Wordmark */}
         <a
