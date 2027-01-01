@@ -275,9 +275,9 @@ export function CustomLookStudio({
           </p>
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
           {/* LEFT: Live Custom Look Preview */}
-          <div className="border border-[#dedad2] bg-white p-6 lg:sticky lg:top-24">
+          <div className="min-w-0 border border-[#dedad2] bg-white p-6 lg:sticky lg:top-24">
             <div className="flex items-start justify-between gap-4 border-b border-[#e8e4dc] pb-4">
               <div>
                 <span className="text-[10px] uppercase tracking-[0.2em] text-[#66625c]">
@@ -501,7 +501,7 @@ export function CustomLookStudio({
           </div>
 
           {/* RIGHT: Custom Selection Controls */}
-          <div className="flex flex-col gap-8">
+          <div className="flex min-w-0 flex-col gap-8">
             <div className="border border-[#dedad2] bg-white p-6">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
