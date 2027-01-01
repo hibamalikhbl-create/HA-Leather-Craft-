@@ -146,9 +146,9 @@ export function OrderTrackingSection({
         )}
 
         {order && !loading && (
-          <div className="grid gap-8 border border-[#dedad2] bg-white p-6 lg:grid-cols-[1.3fr_0.9fr] lg:p-8">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 border border-[#dedad2] bg-white p-6 lg:grid-cols-[1.3fr_0.9fr] lg:p-8">
             {/* Timeline */}
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e8e4dc] pb-5">
                 <div>
                   <div className="flex items-center gap-2.5">
@@ -199,7 +199,7 @@ export function OrderTrackingSection({
                       )}
                     </div>
 
-                    <div className="flex-1 pb-2">
+                    <div className="min-w-0 flex-1 pb-2">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h4
                           className={`text-[14px] font-medium ${
@@ -221,7 +221,7 @@ export function OrderTrackingSection({
             </div>
 
             {/* Receipt & Destination */}
-            <div className="border-t border-[#e8e4dc] pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <div className="min-w-0 border-t border-[#e8e4dc] pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
               <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#66625c]">
                 <Truck className="h-4 w-4 text-[#2a110e]" />
                 <span>Shipment &amp; Pieces</span>

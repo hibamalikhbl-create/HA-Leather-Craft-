@@ -171,11 +171,11 @@ export function LookbookSection({
             return (
               <article
                 key={project.id}
-                className="grid items-stretch border border-[#dedad2] bg-white lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+                className="grid grid-cols-[minmax(0,1fr)] items-stretch border border-[#dedad2] bg-white lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
               >
                 {/* Media Showcase Frame */}
                 <div
-                  className={`flex flex-col justify-between border-b border-[#e8e4dc] bg-white p-5 lg:border-b-0 ${
+                  className={`flex min-w-0 flex-col justify-between border-b border-[#e8e4dc] bg-white p-5 lg:border-b-0 ${
                     index % 2 === 1 ? 'lg:order-2 lg:border-l' : 'lg:border-r'
                   }`}
                 >
@@ -259,7 +259,7 @@ export function LookbookSection({
                 </div>
 
                 {/* Commission Details & Shoppable Pieces */}
-                <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-10">
+                <div className="flex min-w-0 flex-col justify-between p-6 sm:p-8 lg:p-10">
                   <div>
                     {/* Zero-pill typographic metadata */}
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium tracking-[0.06em] text-[#66625c]">
