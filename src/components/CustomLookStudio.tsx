@@ -480,6 +480,7 @@ export function CustomLookStudio({
                 <button
                   type="button"
                   disabled={hasSoldOutSelection}
+                  data-add-to-bag=""
                   onClick={() => {
                     if (hasSoldOutSelection) return;
                     onOrderCustomLook(
@@ -849,6 +850,7 @@ export function CustomLookStudio({
                           </button>
                           <button
                             type="button"
+                            data-add-to-bag=""
                             onClick={() =>
                               onOrderCustomLook(buildOrderItems(lk.title, lk), lk.title, true)
                             }

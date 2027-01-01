@@ -188,6 +188,7 @@ export function AtelierConcierge({
   const [callNoteInput, setCallNoteInput] = useState('');
 
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const [avoidAddToBag, setAvoidAddToBag] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const inputCtxRef = useRef<AudioContext | null>(null);
   const outputCtxRef = useRef<AudioContext | null>(null);
@@ -238,6 +239,40 @@ export function AtelierConcierge({
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
   }, [messages, open, mode]);
+
+  useEffect(() => {
+    if (open || currentRoute !== '/runway') {
+      setAvoidAddToBag(false);
+      return;
+    }
+
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        }
+        setAvoidAddToBag(visible.size > 0);
+      },
+      { threshold: 0.2 }
+    );
+
+    const watchTargets = () => {
+      document
+        .querySelectorAll('[data-add-to-bag], [data-rw-look-bar], [data-rw-bundle-cta]')
+        .forEach((node) => observer.observe(node));
+    };
+
+    watchTargets();
+    const mutations = new MutationObserver(watchTargets);
+    mutations.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, [open, currentRoute]);
 
   const stopTtsPlayback = () => {
     isPlayingTtsRef.current = false;
@@ -1084,7 +1119,11 @@ export function AtelierConcierge({
     <>
       {/* Floating Concierge Launcher */}
       {!open && (
-        <div className="fixed right-5 bottom-5 z-40 flex items-center gap-2.5">
+        <div
+          className={`atelier-launcher fixed right-5 bottom-5 z-40 flex items-center gap-2.5 ${
+            avoidAddToBag ? 'is-avoiding-bag' : ''
+          }`}
+        >
           {voiceEnabled && (
             <button
               type="button"

@@ -315,6 +315,11 @@ export function RunwaySection({
     [kickLoop]
   );
 
+  const holdRunway = useCallback(() => {
+    setIsEngaged(true);
+    setIsPlaying(false);
+  }, []);
+
   const nextLook = useCallback(() => {
     moveTo(Math.round(animRef.current.target) + 1);
   }, [moveTo]);
@@ -333,15 +338,32 @@ export function RunwaySection({
     [activeIndex, moveTo]
   );
 
+  const userNextLook = useCallback(() => {
+    holdRunway();
+    nextLook();
+  }, [holdRunway, nextLook]);
+
+  const userPrevLook = useCallback(() => {
+    holdRunway();
+    prevLook();
+  }, [holdRunway, prevLook]);
+
+  const userGoLook = useCallback(
+    (targetIdx: number) => {
+      holdRunway();
+      goLook(targetIdx);
+    },
+    [goLook, holdRunway]
+  );
+
   useEffect(() => {
     if (!requestedLookId) return;
     const idx = RUNWAY_LOOKS.findIndex((l) => l.id === requestedLookId);
     if (idx >= 0) {
-      setIsEngaged(true);
-      setIsPlaying(false);
+      holdRunway();
       goLook(idx);
     }
-  }, [requestedLookId, goLook]);
+  }, [requestedLookId, goLook, holdRunway]);
 
   useEffect(() => {
     const fineQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -397,6 +419,79 @@ export function RunwaySection({
   }, [activeIndex, isPlaying, isEngaged, isZoomed, panelHover, isDragging, nextLook]);
 
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    let sawUserScrollIntent = false;
+    let runwayWasVisible = false;
+
+    const hold = () => {
+      holdRunway();
+    };
+
+    const markScrollIntent = () => {
+      sawUserScrollIntent = true;
+    };
+
+    const onScroll = () => {
+      if (!sawUserScrollIntent) return;
+      hold();
+    };
+
+    const onKeyScroll = (event: KeyboardEvent) => {
+      if (
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'PageDown' ||
+        event.key === 'PageUp' ||
+        event.key === ' ' ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        sawUserScrollIntent = true;
+        hold();
+      }
+    };
+
+    section.addEventListener('pointerdown', hold);
+    section.addEventListener('touchstart', hold, { passive: true });
+    section.addEventListener('wheel', hold, { passive: true });
+    window.addEventListener('wheel', markScrollIntent, { passive: true });
+    window.addEventListener('touchmove', markScrollIntent, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('keydown', onKeyScroll);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? false;
+        if (visible) {
+          runwayWasVisible = true;
+          return;
+        }
+        if (runwayWasVisible && sawUserScrollIntent) {
+          hold();
+        }
+      },
+      { threshold: 0 }
+    );
+    io.observe(section);
+
+    document.body.classList.add('has-rw-look-bar');
+
+    return () => {
+      section.removeEventListener('pointerdown', hold);
+      section.removeEventListener('touchstart', hold);
+      section.removeEventListener('wheel', hold);
+      window.removeEventListener('wheel', markScrollIntent);
+      window.removeEventListener('touchmove', markScrollIntent);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('keydown', onKeyScroll);
+      io.disconnect();
+      document.body.classList.remove('has-rw-look-bar');
+    };
+  }, [holdRunway]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isZoomed) {
         setIsZoomed(false);
@@ -437,6 +532,7 @@ export function RunwaySection({
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if ((e.target as HTMLElement).closest('button[data-rw-pin]')) return;
+    holdRunway();
 
     const st = animRef.current;
     st.dragging = false;
@@ -554,6 +650,7 @@ export function RunwaySection({
   };
 
   const handleStageWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    holdRunway();
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
     e.preventDefault();
     const now = performance.now();
@@ -836,10 +933,10 @@ export function RunwaySection({
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight') {
                   e.preventDefault();
-                  nextLook();
+                  userNextLook();
                 } else if (e.key === 'ArrowLeft') {
                   e.preventDefault();
-                  prevLook();
+                  userPrevLook();
                 }
               }}
             >
@@ -877,6 +974,7 @@ export function RunwaySection({
                               if (performance.now() < animRef.current.suppressClickUntil) return;
                               let k = wrapMod(bodyIdx - Math.round(animRef.current.target), BODY_COUNT);
                               if (k > BODY_COUNT / 2) k -= BODY_COUNT;
+                              holdRunway();
                               if (k === 0) {
                                 openLightBox();
                               } else {
@@ -973,7 +1071,7 @@ export function RunwaySection({
               <button
                 type="button"
                 className="rw__icon"
-                onClick={prevLook}
+                onClick={userPrevLook}
                 aria-label="Previous look"
               >
                 <svg width="24" height="14" viewBox="0 0 26 14" fill="none">
@@ -1001,7 +1099,7 @@ export function RunwaySection({
                       className={`rw__tick ${isPast ? 'is-past' : ''} ${shouldRun ? 'is-run' : ''}`}
                       aria-current={isCurrent ? 'true' : 'false'}
                       aria-label={`Look ${look.numberLabel}: ${look.name}`}
-                      onClick={() => goLook(idx)}
+                      onClick={() => userGoLook(idx)}
                     >
                       <span className="rw__tick-bar" />
                       <span className="rw__tick-label">
@@ -1033,7 +1131,7 @@ export function RunwaySection({
               <button
                 type="button"
                 className="rw__icon"
-                onClick={nextLook}
+                onClick={userNextLook}
                 aria-label="Next look"
               >
                 <svg width="24" height="14" viewBox="0 0 26 14" fill="none">
@@ -1455,6 +1553,7 @@ export function RunwaySection({
                             type="button"
                             disabled={Boolean(product.soldOut)}
                             onClick={() => confirmSingleAdd(slot, product)}
+                            data-add-to-bag=""
                             className="min-h-[40px] w-full bg-[#151413] px-4 text-[11px] font-medium tracking-[0.04em] text-white transition-colors hover:bg-[#2a110e] disabled:cursor-not-allowed disabled:bg-[#e8e4dc] disabled:text-[#66625c]"
                           >
                             {product.soldOut
@@ -1497,6 +1596,8 @@ export function RunwaySection({
                   type="button"
                   disabled={bundleLoading || allLookAdded}
                   onClick={handleAddFullLook}
+                  data-add-to-bag=""
+                  data-rw-bundle-cta=""
                   className="group flex min-h-[48px] w-full items-center justify-center gap-2.5 bg-[#151413] px-5 text-[12px] font-medium tracking-[0.04em] text-white transition-all hover:bg-[#2a110e] disabled:opacity-75"
                 >
                   {bundleLoading ? (
@@ -1526,6 +1627,32 @@ export function RunwaySection({
             </div>
           </aside>
         </div>
+      </div>
+
+      <div className="rw-look-bar" data-rw-look-bar="">
+        <div className="rw-look-bar__copy">
+          <p className="rw-look-bar__name">{activeLook.name}</p>
+          <p className="rw-look-bar__price">
+            {formatMoney(lookTotals.bundlePkr, currency, lookTotals.bundleUsd)}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={bundleLoading || allLookAdded}
+          onClick={handleAddFullLook}
+          className="rw-look-bar__cta"
+        >
+          {bundleLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : allLookAdded ? (
+            <>
+              <Check className="h-4 w-4" />
+              <span>In bag</span>
+            </>
+          ) : (
+            <span>Add to bag</span>
+          )}
+        </button>
       </div>
     </section>
   );
